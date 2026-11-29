@@ -39,6 +39,7 @@ Keputusan Adib 22 Nov (form catatan cepat untuk keuangan pribadi) dan 29 Nov (fo
   1. `python3 alat/logharian.py catatan` → daftar draf.
   2. Untuk tiap draf: cari blok yang benar (rekening → blok BNI/BCA/kartu, bulan → sheet `Mmm'26`), cek duplikat (tanggal + nominal + uraian sudah ada di blok itu?), lalu tulis lewat Excel tersembunyi sesuai DNA di `Financial Report ADB/CLAUDE.md` (kunci `Kunci Budget Plan.txt`, cadangan + receipt di `.budget-history/`, baca ulang, sel cek kartu = 0). Mata uang asing: ikuti format label valas di DECISIONS_LOG 15 Nov. Rekening "Belum tahu" atau "Tunai" yang tidak jelas bloknya → tanya Adib (pilihan ganda), jangan ditebak.
   3. `python3 alat/logharian.py posting <id> --ref "Budget Plan ADB 2026.xlsx Nov'26!H23" --alasan "..."` → status terposting + rujukan sel. Perintah ini menolak catatan yang bukan draf (tidak memposting ulang).
+- **Pintu utama = dashboard Buku Besar di Luna** (menu Catat, keputusan Adib 29 Nov): server Luna memanggil `logharian.py catat` / `hapus-draf` dengan `LH_OLEH=adib:buku-besar-luna`. Tab Catatan di halaman ini = pintu cadangan saat Luna mati. Keduanya menulis koleksi yang sama.
 - Jangan memposting draf yang sudah ada barisnya di Budget Plan; tandai terposting dengan rujukan baris yang sudah ada dan sebut di alasan.
 - Aturan Firestore koleksi ini diuji dengan emulator (16 kasus) sebelum dirilis; service account Hermes **tidak** punya izin merilis aturan (firebaserules), jadi perubahan aturan dirilis lewat konsol Firebase oleh Adib atau agen di sesi Adib.
 

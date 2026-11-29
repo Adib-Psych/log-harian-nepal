@@ -83,6 +83,31 @@ def sidik_dari(cfg, hari, entri, kurs):
             "kurs": h(aturan.kanonik(kr)), "jumlah": {"hari": len(hari), "entri": len(entri), "kurs": len(kurs)}}
 
 
+CT_MATA = ("IDR", "NPR", "USD", "EUR", "SGD")
+
+
+def cek_catatan(d):
+    """Padanan catatanOK() di firestore.rules — dipakai jalur agen dan dashboard Buku Besar Luna."""
+    import re
+    if not isinstance(d.get("tanggal"), str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d["tanggal"]):
+        return "tanggal harus YYYY-MM-DD"
+    if d.get("arah") not in ("keluar", "masuk"):
+        return "arah harus keluar/masuk"
+    j = d.get("jumlah")
+    if isinstance(j, bool) or not isinstance(j, (int, float)) or not j > 0 or j > 1e12:
+        return "jumlah harus angka > 0"
+    if d.get("mataUang") not in CT_MATA:
+        return "mata uang tidak dikenal"
+    if not isinstance(d.get("rekening"), str) or not 0 < len(d["rekening"]) <= 60:
+        return "rekening wajib (maks. 60 karakter)"
+    if not isinstance(d.get("uraian"), str) or not 0 < len(d["uraian"].strip()) <= 300:
+        return "uraian wajib (maks. 300 karakter)"
+    ca = d.get("catatanAgen")
+    if ca is not None and (not isinstance(ca, str) or len(ca) > 300):
+        return "catatan untuk agen maks. 300 karakter"
+    return None
+
+
 def tulis(db, fs, path, body, alasan, aksi="tulis"):
     if not alasan or len(alasan.strip()) < 5:
         sys.exit("--alasan wajib diisi (siapa minta / kenapa).")
@@ -113,6 +138,10 @@ def main():
     p = sub.add_parser("posting", help="tandai catatan sudah ditulis ke Budget Plan")
     p.add_argument("id"); p.add_argument("--ref", required=True, help="mis. \"Budget Plan ADB 2026.xlsx Nov'26!H23\"")
     p.add_argument("--alasan", required=True)
+    p = sub.add_parser("catat", help="buat/ubah draf catatan cepat (dipakai dashboard Buku Besar Luna)")
+    p.add_argument("--id"); p.add_argument("--json", required=True); p.add_argument("--alasan", required=True)
+    p = sub.add_parser("hapus-draf", help="hapus catatan berstatus draf")
+    p.add_argument("id"); p.add_argument("--alasan", required=True)
     p = sub.add_parser("akses-tambah"); p.add_argument("uid"); p.add_argument("--nama", required=True); p.add_argument("--alasan", required=True)
     a = ap.parse_args()
 
@@ -153,6 +182,36 @@ def main():
         if a.status != "semua":
             docs = {i: v for i, v in docs.items() if v.get("status") == a.status}
         print(_json(dict(sorted(docs.items(), key=lambda kv: (kv[1].get("tanggal") or "", kv[0]))))); return
+    if a.cmd == "catat":
+        masuk = json.loads(a.json)
+        if not isinstance(masuk, dict):
+            sys.exit("--json harus objek")
+        bidang = ("tanggal", "arah", "jumlah", "mataUang", "rekening", "uraian", "catatanAgen")
+        body = {k: masuk.get(k) for k in bidang}
+        if isinstance(body["uraian"], str): body["uraian"] = body["uraian"].strip()
+        if isinstance(body["catatanAgen"], str): body["catatanAgen"] = body["catatanAgen"].strip() or None
+        salah = cek_catatan(body)
+        if salah:
+            print(_json({"ok": False, "galat": salah})); sys.exit(2)
+        now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        cid = a.id or ("c" + dt.datetime.now().strftime("%y%m%d%H%M%S") + os.urandom(3).hex())
+        if not __import__("re").fullmatch(r"[A-Za-z0-9_-]{4,40}", cid):
+            sys.exit("id tidak sah")
+        snap = db.collection("catatan").document(cid).get()
+        lama = snap.to_dict() if snap.exists else None
+        if a.id and not lama:
+            print(_json({"ok": False, "galat": "catatan tidak ditemukan"})); sys.exit(2)
+        if lama and lama.get("status") != "draf":
+            print(_json({"ok": False, "galat": "catatan sudah " + str(lama.get("status")) + ", tidak bisa diubah"})); sys.exit(2)
+        body.update(status="draf", createdAt=(lama or {}).get("createdAt") or now, updatedAt=now)
+        tulis(db, fs, f"catatan/{cid}", body, a.alasan); print(_json({"ok": True, "id": cid})); return
+    if a.cmd == "hapus-draf":
+        snap = db.collection("catatan").document(a.id).get()
+        if not snap.exists:
+            print(_json({"ok": False, "galat": "catatan tidak ditemukan"})); sys.exit(2)
+        if snap.to_dict().get("status") != "draf":
+            print(_json({"ok": False, "galat": "hanya draf yang bisa dihapus"})); sys.exit(2)
+        tulis(db, fs, f"catatan/{a.id}", {}, a.alasan, aksi="hapus"); print(_json({"ok": True, "id": a.id})); return
     if a.cmd == "posting":
         ref = db.collection("catatan").document(a.id); snap = ref.get()
         if not snap.exists:

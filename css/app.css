@@ -261,3 +261,4 @@ body:not(.view-bayar) [data-v="bayar"],body:not(.view-catatan) [data-v="catatan"
 .inv .a.in{color:var(--ok)}
 .inv .ref{font:12px var(--f-mono);color:var(--muted)}
 .ctempty{padding:14px 2px;color:var(--muted);font-size:13.5px}
+#cAmt{text-align:left;letter-spacing:.02em}

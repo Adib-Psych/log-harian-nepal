@@ -472,12 +472,14 @@ $("tabHarian").onclick=()=>setView("harian"); $("tabBayar").onclick=()=>setView(
 
 /* ---------- catatan cepat pribadi (draf → Budget Plan; diposting agen) ---------- */
 const CT_STATUS={draf:"Draf",terposting:"Terposting",batal:"Dibatalkan"};
+const ribuan=v=>{let t=String(v||"").replace(/[^\d,]/g,"");const k=t.indexOf(",");let i=k<0?t:t.slice(0,k),d=k<0?null:t.slice(k+1).replace(/,/g,"").slice(0,2);i=i.replace(/^0+(?=\d)/,"");return i.replace(/\B(?=(\d{3})+(?!\d))/g,".")+(d===null?"":","+d);};
+$("cAmt").addEventListener("input",e=>{const el=e.target,pos=el.selectionStart??el.value.length,n=el.value.slice(0,pos).replace(/[^\d,]/g,"").length,out=ribuan(el.value);el.value=out;let c=0,p=0;while(p<out.length&&c<n){if(/[\d,]/.test(out[p]))c++;p++;}try{el.setSelectionRange(p,p);}catch(_){}});
 const amtTxt=(n,cur)=>cur==="IDR"?rp(n):`${esc(cur)} ${(Math.round(n*100)/100).toLocaleString("id-ID")}`;
 function ctReset(){ ctEdit=null; $("cTgl").value=todayISO(); $("cAmt").value=""; $("cCur").value="IDR"; $("cUr").value=""; $("cCat").value="";
   setArah("keluar"); $("cCancel").classList.add("hide"); $("cSave").textContent="Simpan catatan"; $("cfMode").textContent=""; }
 function setArah(v){ ctArah=v; document.querySelectorAll("#cArah button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v))); }
 function ctLoad(id){ const c=catatan.get(id); if(!c||c.status!=="draf") return; ctEdit=id;
-  $("cTgl").value=c.tanggal||todayISO(); $("cAmt").value=String(c.jumlah??"").replace(".",","); $("cCur").value=c.mataUang||"IDR";
+  $("cTgl").value=c.tanggal||todayISO(); $("cAmt").value=ribuan(String(c.jumlah??"").replace(".",",")); $("cCur").value=c.mataUang||"IDR";
   $("cRek").value=c.rekening||"Belum tahu"; $("cUr").value=c.uraian||""; $("cCat").value=c.catatanAgen||""; setArah(c.arah||"keluar");
   $("cCancel").classList.remove("hide"); $("cSave").textContent="Simpan perubahan"; $("cfMode").textContent="mengubah draf";
   $("secCtForm").scrollIntoView({behavior:"smooth",block:"start"}); }

@@ -34,6 +34,7 @@
   <nav class="tabs" role="tablist" aria-label="Tampilan">
     <button type="button" role="tab" id="tabHarian" aria-selected="true">Harian</button>
     <button type="button" role="tab" id="tabBayar" aria-selected="false">Pembayaran</button>
+    <button type="button" role="tab" id="tabCatatan" aria-selected="false">Catatan</button>
   </nav>
   <!-- sisa jatah -->
   <section class="hero" aria-labelledby="heroT" id="secHero" data-v="harian">
@@ -204,6 +205,60 @@
     <div class="dayhead"><h2 id="pyT">Perkiraan sampai akhir kontrak</h2><span class="note" id="pySub"></span></div>
     <div class="dtab" id="pyTab"></div>
     <p class="note" id="pyNote" style="margin:0"></p>
+  </section>
+
+  <!-- ===== tampilan Catatan (catatan cepat keuangan pribadi → Budget Plan) ===== -->
+  <section class="hero" data-v="catatan" id="secCtHero" aria-labelledby="ctT">
+    <div class="top">
+      <div>
+        <div class="lab" id="ctT">Catatan belum diposting ke Budget Plan</div>
+        <div class="big" id="ctN">–</div>
+        <div class="rp" id="ctSub">–</div>
+      </div>
+      <span class="pill" id="ctPill">–</span>
+    </div>
+    <p class="hnote" id="ctNote">Catatan di sini berstatus draf. Agen (Claude atau Hermes) memostingnya ke blok yang benar di Budget Plan ADB 2026, lalu menandainya terposting beserta sel tujuannya. Draf belum dihitung di saldo mana pun.</p>
+  </section>
+
+  <section class="card" data-v="catatan" aria-labelledby="cfT" id="secCtForm">
+    <div class="dayhead"><h2 id="cfT">Catat transaksi</h2><span class="note" id="cfMode"></span></div>
+    <div class="ctform">
+      <div class="seg" role="group" aria-label="Arah uang" id="cArah">
+        <button type="button" data-v="keluar" aria-pressed="true">Uang keluar</button>
+        <button type="button" data-v="masuk" aria-pressed="false">Uang masuk</button>
+      </div>
+      <div class="row">
+        <div><label for="cTgl">Tanggal</label><input id="cTgl" type="date"></div>
+        <div><label for="cRek">Rekening / kartu</label>
+          <select id="cRek">
+            <option>BNI</option><option>BCA</option><option>Mandiri Signature (kartu)</option>
+            <option>BNI Master World (kartu)</option><option>BNI Titanium (kartu)</option><option>BNI Platinum (kartu)</option>
+            <option>BSI Hasanah Card (kartu)</option><option>Bank Jatim</option><option>Tunai</option><option>Belum tahu</option>
+          </select></div>
+      </div>
+      <div class="amt">
+        <div><label for="cAmt">Jumlah</label><input id="cAmt" class="num" inputmode="decimal" placeholder="0"></div>
+        <div><label for="cCur">Mata uang</label><select id="cCur"><option>IDR</option><option>NPR</option><option>USD</option><option>EUR</option><option>SGD</option></select></div>
+      </div>
+      <div><label for="cUr">Uraian</label><input id="cUr" placeholder="mis. Transfer Mas Novi, token listrik Sengkaling" autocomplete="off" maxlength="300"></div>
+      <div><label for="cCat">Catatan untuk agen <span class="opt">(boleh kosong)</span></label><input id="cCat" placeholder="mis. untuk Rumah NGT, bagian talangan Bonsari" autocomplete="off" maxlength="300"></div>
+      <div class="uprow">
+        <button class="btn primary" id="cSave" type="button" style="flex:1">Simpan catatan</button>
+        <button class="btn ghost hide" id="cCancel" type="button">Batal ubah</button>
+      </div>
+      <div class="status" id="cStatus" role="status"></div>
+      <p class="note" style="margin:0">Belanja harian di Nepal tetap dicatat di tab <b>Harian</b>. Tab ini untuk transaksi rekening dan kartu pribadi yang masuk Budget Plan.</p>
+    </div>
+  </section>
+
+  <section class="card" data-v="catatan" aria-labelledby="clT" id="secCtList">
+    <div class="dayhead"><h2 id="clT">Daftar catatan</h2><span class="note" id="clSub"></span></div>
+    <div class="seg ctfilter" role="group" aria-label="Saring" id="cFilter">
+      <button type="button" data-v="draf" aria-pressed="true">Draf</button>
+      <button type="button" data-v="terposting" aria-pressed="false">Terposting</button>
+      <button type="button" data-v="semua" aria-pressed="false">Semua</button>
+    </div>
+    <div id="cList" class="invs"></div>
   </section>
 
   <!-- impor (sekali pakai, migrasi dari v1) -->

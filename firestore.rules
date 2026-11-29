@@ -31,6 +31,24 @@ service cloud.firestore {
       allow create, update: if boleh() && data(koleksi) && jejakOK();
       allow delete: if boleh() && koleksi in ['hari', 'entri', 'nota'];
     }
+    // Catatan cepat keuangan pribadi (24/29 Nov 2026): halaman hanya membuat dan mengubah DRAF.
+    // Status "terposting" (beserta postingRef) hanya diisi agen lewat alat/logharian.py setelah
+    // catatan ditulis ke Budget Plan ADB. Draf boleh dihapus; catatan terposting tidak.
+    function catatanOK(d) {
+      return d.tanggal is string && d.tanggal.size() == 10
+          && d.arah in ['keluar', 'masuk']
+          && d.jumlah is number && d.jumlah > 0
+          && d.mataUang in ['IDR', 'NPR', 'USD', 'EUR', 'SGD']
+          && d.rekening is string && d.rekening.size() <= 60
+          && d.uraian is string && d.uraian.size() > 0 && d.uraian.size() <= 300;
+    }
+    match /catatan/{id} {
+      allow read: if boleh();
+      allow create: if boleh() && jejakOK() && request.resource.data.status == 'draf' && catatanOK(request.resource.data);
+      allow update: if boleh() && jejakOK() && resource.data.status == 'draf'
+                    && request.resource.data.status in ['draf', 'batal'] && catatanOK(request.resource.data);
+      allow delete: if boleh() && resource.data.status == 'draf';
+    }
     match /nota/{id}/bagian/{i} {
       allow read: if boleh();
       allow create, update: if boleh() && jejakOK();

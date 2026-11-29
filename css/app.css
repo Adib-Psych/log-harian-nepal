@@ -234,7 +234,7 @@ header .sub{font-size:13px;color:var(--muted)}
 .tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
 .tabs button{flex:1;font:600 14px var(--f-body);border:0;border-radius:9px;padding:9px 10px;background:transparent;color:var(--muted);cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--un);color:var(--onun)}
-body:not(.view-bayar) [data-v="bayar"],body.view-bayar [data-v="harian"]{display:none!important}
+body:not(.view-bayar) [data-v="bayar"],body:not(.view-catatan) [data-v="catatan"],body.view-bayar [data-v="harian"],body.view-catatan [data-v="harian"]{display:none!important}
 /* pembayaran */
 .hstack.pb i.dib,.pbleg i.dib{background:var(--hero-good)} .hstack.pb i.aju,.pbleg i.aju{background:var(--hero-warn)} .hstack.pb i.proy,.pbleg i.proy{background:var(--hero-used);opacity:.55}
 .pbleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--hero-mute)}
@@ -250,4 +250,14 @@ body:not(.view-bayar) [data-v="bayar"],body.view-bayar [data-v="harian"]{display
 .inv .act .btn{padding:7px 12px;font-size:13px}
 .inv form{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;background:var(--soft);border-radius:10px;padding:10px}
 @media (max-width:420px){.inv form{grid-template-columns:1fr}}
-@media (min-width:1080px){ #secBayarHero,.tabs{grid-column:1/-1} }
+@media (min-width:1080px){ #secBayarHero,#secCtHero,.tabs{grid-column:1/-1} }
+/* catatan cepat pribadi */
+.ctform{display:grid;gap:12px}
+.ctform input[type=date]{width:100%}
+.opt{font-weight:400;color:var(--muted)}
+.ctfilter{margin-bottom:6px}
+.ctfilter button{flex:0 1 auto}
+.chip.draf{background:var(--warnbg);color:var(--warn)} .chip.terposting{background:var(--okbg);color:var(--ok)} .chip.batal{background:var(--soft);color:var(--muted)}
+.inv .a.in{color:var(--ok)}
+.inv .ref{font:12px var(--f-mono);color:var(--muted)}
+.ctempty{padding:14px 2px;color:var(--muted);font-size:13.5px}

@@ -24,6 +24,7 @@ let sel=null, month=null, dayBusy=false, dayDraft=null, dayDirty=false, dayStamp
 let form=null;
 let loaded={config:false,hari:false,entri:false,kurs:false};
 let pembayaran=[], kontrak=null;
+let catatan=new Map(), ctEdit=null, ctArah="keluar", ctFilter="draf";
 
 const todayISO=()=>new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const P=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(Date.UTC(y,m-1,d));};
@@ -461,9 +462,68 @@ function formBayar(el,p){
   el.appendChild(f);
 }
 function alertLine(f,m){ let s=f.querySelector(".status"); if(!s){ s=document.createElement("div"); s.className="status err"; f.appendChild(s);} s.textContent=m; }
-function setView(v){ document.body.classList.toggle("view-bayar",v==="bayar"); $("tabHarian").setAttribute("aria-selected",String(v!=="bayar")); $("tabBayar").setAttribute("aria-selected",String(v==="bayar")); if(location.hash!==(v==="bayar"?"#pembayaran":"")) history.replaceState(null,"",v==="bayar"?"#pembayaran":location.pathname); if(v!=="bayar"&&month) renderChart(); }
-$("tabHarian").onclick=()=>setView("harian"); $("tabBayar").onclick=()=>setView("bayar");
-setView(location.hash==="#pembayaran"?"bayar":"harian");
+const VIEWS={harian:["tabHarian",""],bayar:["tabBayar","#pembayaran"],catatan:["tabCatatan","#catatan"]};
+function setView(v){ if(!VIEWS[v]) v="harian";
+  document.body.classList.toggle("view-bayar",v==="bayar"); document.body.classList.toggle("view-catatan",v==="catatan");
+  Object.entries(VIEWS).forEach(([k,[t]])=>$(t).setAttribute("aria-selected",String(k===v)));
+  const h=VIEWS[v][1]; if(location.hash!==h) history.replaceState(null,"",h||location.pathname);
+  if(v==="harian"&&month) renderChart(); if(v==="catatan") renderCatatan(); }
+$("tabHarian").onclick=()=>setView("harian"); $("tabBayar").onclick=()=>setView("bayar"); $("tabCatatan").onclick=()=>setView("catatan");
+
+/* ---------- catatan cepat pribadi (draf → Budget Plan; diposting agen) ---------- */
+const CT_STATUS={draf:"Draf",terposting:"Terposting",batal:"Dibatalkan"};
+const amtTxt=(n,cur)=>cur==="IDR"?rp(n):`${esc(cur)} ${(Math.round(n*100)/100).toLocaleString("id-ID")}`;
+function ctReset(){ ctEdit=null; $("cTgl").value=todayISO(); $("cAmt").value=""; $("cCur").value="IDR"; $("cUr").value=""; $("cCat").value="";
+  setArah("keluar"); $("cCancel").classList.add("hide"); $("cSave").textContent="Simpan catatan"; $("cfMode").textContent=""; }
+function setArah(v){ ctArah=v; document.querySelectorAll("#cArah button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v))); }
+function ctLoad(id){ const c=catatan.get(id); if(!c||c.status!=="draf") return; ctEdit=id;
+  $("cTgl").value=c.tanggal||todayISO(); $("cAmt").value=String(c.jumlah??"").replace(".",","); $("cCur").value=c.mataUang||"IDR";
+  $("cRek").value=c.rekening||"Belum tahu"; $("cUr").value=c.uraian||""; $("cCat").value=c.catatanAgen||""; setArah(c.arah||"keluar");
+  $("cCancel").classList.remove("hide"); $("cSave").textContent="Simpan perubahan"; $("cfMode").textContent="mengubah draf";
+  $("secCtForm").scrollIntoView({behavior:"smooth",block:"start"}); }
+async function ctSave(){
+  const st=$("cStatus"); const jumlah=num($("cAmt").value), uraian=$("cUr").value.trim(), tanggal=$("cTgl").value;
+  if(!tanggal){ st.textContent="Isi tanggal."; st.className="status err"; return; }
+  if(!(jumlah>0)){ st.textContent="Isi jumlah lebih dari 0."; st.className="status err"; return; }
+  if(!uraian){ st.textContent="Isi uraian."; st.className="status err"; return; }
+  const id=ctEdit||("c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)); const old=catatan.get(id); const now=new Date().toISOString();
+  const body={tanggal,arah:ctArah,jumlah,mataUang:$("cCur").value,rekening:$("cRek").value,uraian,catatanAgen:$("cCat").value.trim()||null,
+    status:"draf",createdAt:(old&&old.createdAt)||now,updatedAt:now};
+  $("cSave").disabled=true; st.textContent="Menyimpan…"; st.className="status";
+  try{ await db.doc("catatan/"+id).set(body); st.textContent=ctEdit?"Perubahan tersimpan.":"Tersimpan sebagai draf."; st.className="status ok"; ctReset(); }
+  catch(e){ st.textContent="Gagal menyimpan: "+(e&&(e.code||e.message)); st.className="status err"; }
+  finally{ $("cSave").disabled=false; }
+}
+async function ctDel(id){ try{ await db.doc("catatan/"+id).delete(); if(ctEdit===id) ctReset(); }catch(e){ $("cStatus").textContent="Gagal menghapus: "+(e&&(e.code||e.message)); $("cStatus").className="status err"; } }
+function renderCatatan(){
+  if(!$("cTgl").value) ctReset();
+  const all=[...catatan.values()], draf=all.filter(c=>c.status==="draf"), post=all.filter(c=>c.status==="terposting");
+  const kel=draf.filter(c=>c.arah!=="masuk"&&c.mataUang==="IDR").reduce((a,c)=>a+c.jumlah,0), mas=draf.filter(c=>c.arah==="masuk"&&c.mataUang==="IDR").reduce((a,c)=>a+c.jumlah,0);
+  const lain=draf.filter(c=>c.mataUang!=="IDR").length;
+  $("ctN").textContent=String(draf.length);
+  $("ctSub").innerHTML=`−${rp(kel)} keluar<br>+${rp(mas)} masuk<small>${lain?lain+" catatan non-Rupiah tidak ikut dijumlah · ":""}${post.length} sudah terposting</small>`;
+  const pill=$("ctPill"); pill.textContent=draf.length?"Menunggu diposting":"Semua terposting"; pill.className="pill"+(draf.length?" warn":"");
+  const list=(ctFilter==="semua"?all:all.filter(c=>c.status===ctFilter)).sort((a,b)=>(b.tanggal||"").localeCompare(a.tanggal||"")||(b.createdAt||"").localeCompare(a.createdAt||""));
+  $("clSub").textContent=`${draf.length} draf · ${post.length} terposting`;
+  const el=$("cList"); el.innerHTML="";
+  if(!list.length){ el.innerHTML=`<div class="ctempty">${ctFilter==="draf"?"Tidak ada draf. Semua catatan sudah diposting.":"Belum ada catatan."}</div>`; return; }
+  list.slice(0,60).forEach(c=>{
+    const d=document.createElement("div"); d.className="inv";
+    const inn=c.arah==="masuk";
+    d.innerHTML=`<span class="k">${esc(c.uraian)}</span><span class="a${inn?" in":""}">${inn?"+":"−"}${amtTxt(c.jumlah,c.mataUang)}</span>
+      <span class="d"><span class="chip ${esc(c.status)}">${CT_STATUS[c.status]||esc(c.status)}</span><span>${esc(longD(c.tanggal))}</span><span>${esc(c.rekening||"–")}</span>${c.catatanAgen?`<span>${esc(c.catatanAgen)}</span>`:""}${c.status==="terposting"&&c.postingRef?`<span class="ref">${esc(c.postingRef)}</span>`:""}</span>`;
+    if(c.status==="draf"){ const act=document.createElement("div"); act.className="act uprow";
+      const b1=document.createElement("button"); b1.type="button"; b1.className="btn ghost"; b1.textContent="Ubah"; b1.onclick=()=>ctLoad(c.id);
+      const b2=document.createElement("button"); b2.type="button"; b2.className="btn danger"; b2.textContent="Hapus";
+      b2.onclick=()=>{ if(b2.dataset.ok){ ctDel(c.id); } else { b2.dataset.ok="1"; b2.textContent="Yakin hapus?"; setTimeout(()=>{ delete b2.dataset.ok; b2.textContent="Hapus"; },4000); } };
+      act.append(b1,b2); d.appendChild(act); }
+    el.appendChild(d); });
+  if(list.length>60){ const m=document.createElement("div"); m.className="ctempty"; m.textContent=`Menampilkan 60 dari ${list.length} catatan.`; el.appendChild(m); }
+}
+document.querySelectorAll("#cArah button").forEach(b=>b.addEventListener("click",()=>setArah(b.dataset.v)));
+document.querySelectorAll("#cFilter button").forEach(b=>b.addEventListener("click",()=>{ ctFilter=b.dataset.v; document.querySelectorAll("#cFilter button").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); renderCatatan(); }));
+$("cSave").onclick=ctSave; $("cCancel").onclick=()=>{ ctReset(); $("cStatus").textContent=""; };
+setView(location.hash==="#pembayaran"?"bayar":location.hash==="#catatan"?"catatan":"harian");
 
 /* ---------- events ---------- */
 $("prevM").onclick=()=>{ const i=MONTHS.indexOf(month); if(i>0){ month=MONTHS[i-1]; renderCal(); renderChart(); } };
@@ -521,6 +581,7 @@ window.LH={
   tulisHari(h,alasan){ const body=Object.assign({},h,{updatedAt:new Date().toISOString()}); Object.keys(body).forEach(k=>{ if(k.startsWith("_")) delete body[k]; }); return tulisAgen("hari/"+h.tanggal,body,alasan); },
   tulisPembayaran(id,p,alasan){ const body={...p,updatedAt:new Date().toISOString()}; delete body.id; return tulisAgen("pembayaran/"+id,body,alasan); },
   tulisKontrak(k,alasan){ return tulisAgen("config/kontrak",{...k},alasan); },
+  catatan:()=>[...catatan.values()],
   posisi:()=>{ const s2=A.proyeksiSisa({hari},kontrak,cfg); return {sisa:s2,posisi:A.posisiPembayaran(pembayaran,kontrak,s2)}; },
   tulisKurs(tanggal,k,alasan){ const body={...k}; delete body.tanggal; return tulisAgen("kurs/"+tanggal,body,alasan); },
   async hapusEntri(id,alasan){ if(!alasan) throw new Error("alasan wajib diisi"); konteksTulis("agen-chrome",alasan); try{ await db.doc("entri/"+id).delete(); } finally{ konteksTulis("halaman",""); } },
@@ -547,6 +608,7 @@ pantauAkun(async user=>{
   unsub.push(db.collection("kurs").onSnapshot(q=>{ const a=[]; q.docs.forEach(d=>{ if(d.exists) a.push(Object.assign({tanggal:d.id},d.data())); }); a.sort((x,y)=>x.tanggal.localeCompare(y.tanggal)); kurs=a; loaded.kurs=true; renderAll(); },err));
   unsub.push(db.collection("hari").onSnapshot(q=>{ const m=new Map(); q.docs.forEach(d=>{ if(d.exists){ const v=d.data(); m.set(v.tanggal||d.id,Object.assign({tanggal:d.id},v)); } }); hari=m; loaded.hari=true; renderAll(); $("secImpor").classList.toggle("hide",!!(hari.size||entri.size)); },err));
   unsub.push(db.doc("config/kontrak").onSnapshot(sn=>{ kontrak=sn.exists?sn.data():null; renderAll(); },err));
+  unsub.push(db.collection("catatan").onSnapshot(q=>{ const m=new Map(); q.docs.forEach(d=>{ if(d.exists) m.set(d.id,Object.assign({id:d.id},d.data())); }); catatan=m; renderCatatan(); },err));
   unsub.push(db.collection("pembayaran").onSnapshot(q=>{ pembayaran=q.docs.filter(d=>d.exists).map(d=>Object.assign({id:d.id},d.data())); renderAll(); },err));
   unsub.push(db.collection("entri").onSnapshot(q=>{ const m=new Map(); q.docs.forEach(d=>{ if(d.exists) m.set(d.id,Object.assign({id:d.id},d.data())); }); entri=m; loaded.entri=true; renderAll(); $("secImpor").classList.toggle("hide",!!(hari.size||entri.size)); },err));
 });

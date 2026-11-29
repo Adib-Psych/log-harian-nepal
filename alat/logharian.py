@@ -29,7 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import aturan  # noqa: E402
 
-KOLEKSI = ("config", "hari", "entri", "kurs", "pembayaran")
+KOLEKSI = ("config", "hari", "entri", "kurs", "pembayaran", "catatan")
 OLEH = os.environ.get("LH_OLEH", "agen:hermes")
 
 
@@ -108,6 +108,11 @@ def main():
     p = sub.add_parser("kurs"); p.add_argument("tanggal"); p.add_argument("--json", required=True); p.add_argument("--alasan", required=True)
     p = sub.add_parser("hapus"); p.add_argument("koleksi", choices=("hari", "entri")); p.add_argument("id"); p.add_argument("--alasan", required=True)
     p = sub.add_parser("cadangkan"); p.add_argument("--ke", required=True)
+    p = sub.add_parser("catatan", help="daftar catatan cepat pribadi (bawaan: draf yang belum diposting)")
+    p.add_argument("--status", choices=("draf", "terposting", "batal", "semua"), default="draf")
+    p = sub.add_parser("posting", help="tandai catatan sudah ditulis ke Budget Plan")
+    p.add_argument("id"); p.add_argument("--ref", required=True, help="mis. \"Budget Plan ADB 2026.xlsx Nov'26!H23\"")
+    p.add_argument("--alasan", required=True)
     p = sub.add_parser("akses-tambah"); p.add_argument("uid"); p.add_argument("--nama", required=True); p.add_argument("--alasan", required=True)
     a = ap.parse_args()
 
@@ -143,6 +148,23 @@ def main():
         tulis(db, fs, f"kurs/{a.tanggal}", json.loads(a.json), a.alasan); print("OK kurs", a.tanggal); return
     if a.cmd == "hapus":
         tulis(db, fs, f"{a.koleksi}/{a.id}", {}, a.alasan, aksi="hapus"); print("Dihapus", a.koleksi, a.id); return
+    if a.cmd == "catatan":
+        docs = {d.id: d.to_dict() for d in db.collection("catatan").stream()}
+        if a.status != "semua":
+            docs = {i: v for i, v in docs.items() if v.get("status") == a.status}
+        print(_json(dict(sorted(docs.items(), key=lambda kv: (kv[1].get("tanggal") or "", kv[0]))))); return
+    if a.cmd == "posting":
+        ref = db.collection("catatan").document(a.id); snap = ref.get()
+        if not snap.exists:
+            sys.exit(f"Catatan {a.id} tidak ada.")
+        cur = snap.to_dict()
+        if cur.get("status") != "draf":
+            sys.exit(f"Catatan {a.id} berstatus {cur.get('status')!r}, bukan draf — tidak diposting ulang.")
+        if not a.ref.strip():
+            sys.exit("--ref wajib berisi sel tujuan di Budget Plan.")
+        now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        body = dict(_bersih(cur), status="terposting", postingRef=a.ref.strip(), dipostingOleh=OLEH, dipostingWaktu=now, updatedAt=now)
+        tulis(db, fs, f"catatan/{a.id}", body, a.alasan); print("Terposting", a.id, "→", a.ref.strip()); return
     if a.cmd == "akses-tambah":
         tulis(db, fs, f"akses/{a.uid}", {"nama": a.nama}, a.alasan); print("Akses ditambahkan", a.uid); return
     if a.cmd == "cadangkan":

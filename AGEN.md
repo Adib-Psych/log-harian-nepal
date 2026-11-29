@@ -30,6 +30,18 @@ perlakuan: oc (jatah other costs), rvo, who, cek (belum pasti), pribadi.
 - Rumus: `proyeksiSisa` + `posisiPembayaran` di `js/aturan.js` (padanan Python di `alat/aturan.py`).
 - Setelah invoice baru diajukan: tambah dokumen `pembayaran` berstatus `diajukan`, lalu perbarui `config/kontrak.invoiceSampai` ke akhir periode invoice itu. Status `dibayar`, tanggal dan nominal Rupiah = ranah Adib (dari mutasi bank atau konfirmasi Adib).
 
+## Tab Catatan — catatan cepat keuangan pribadi (29 Nov 2026)
+Keputusan Adib 22 Nov (form catatan cepat untuk keuangan pribadi) dan 29 Nov (form tinggal di Log Harian v2, bukan di dashboard Buku Besar Luna).
+- Data: koleksi `catatan/{id}`: `{tanggal, arah: keluar|masuk, jumlah, mataUang: IDR|NPR|USD|EUR|SGD, rekening, uraian, catatanAgen, status: draf|terposting|batal, postingRef, dipostingOleh, dipostingWaktu, createdAt, updatedAt}`.
+- Halaman hanya membuat dan mengubah **draf**; draf boleh dihapus. Status `terposting` hanya diisi agen lewat CLI setelah catatan benar-benar ditulis ke Budget Plan (aturan Firestore menolak halaman mengubah status itu; catatan terposting tidak bisa diubah atau dihapus dari halaman).
+- Bukan master. Master tetap `Budget Plan ADB 2026.xlsx` (DECISIONS_LOG 22 Nov). Belanja harian Nepal tetap di tab Harian (koleksi `entri`).
+- **Alur posting (agen mana pun, Claude utama, Hermes cadangan):**
+  1. `python3 alat/logharian.py catatan` → daftar draf.
+  2. Untuk tiap draf: cari blok yang benar (rekening → blok BNI/BCA/kartu, bulan → sheet `Mmm'26`), cek duplikat (tanggal + nominal + uraian sudah ada di blok itu?), lalu tulis lewat Excel tersembunyi sesuai DNA di `Financial Report ADB/CLAUDE.md` (kunci `Kunci Budget Plan.txt`, cadangan + receipt di `.budget-history/`, baca ulang, sel cek kartu = 0). Mata uang asing: ikuti format label valas di DECISIONS_LOG 15 Nov. Rekening "Belum tahu" atau "Tunai" yang tidak jelas bloknya → tanya Adib (pilihan ganda), jangan ditebak.
+  3. `python3 alat/logharian.py posting <id> --ref "Budget Plan ADB 2026.xlsx Nov'26!H23" --alasan "..."` → status terposting + rujukan sel. Perintah ini menolak catatan yang bukan draf (tidak memposting ulang).
+- Jangan memposting draf yang sudah ada barisnya di Budget Plan; tandai terposting dengan rujukan baris yang sudah ada dan sebut di alasan.
+- Aturan Firestore koleksi ini diuji dengan emulator (16 kasus) sebelum dirilis; service account Hermes **tidak** punya izin merilis aturan (firebaserules), jadi perubahan aturan dirilis lewat konsol Firebase oleh Adib atau agen di sesi Adib.
+
 ## Sinkron mingguan (Hermes)
 Setiap Senin pagi Hermes menjalankan `cadangkan` lalu langkah Excel di `Financial Report ADB/Nepal RVO 2026/Prompt Sinkron Mingguan v2.md` (keputusan Adib 25 Nov 2026).
 

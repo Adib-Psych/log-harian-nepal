@@ -1,6 +1,6 @@
 # Log Harian Nepal v2
 
-Catatan harian penugasan MHPSS Surge (RVO) di WHO Nepal: jenis hari kerja, belanja, nota, dan sisa jatah *other costs*.
+Catatan harian penugasan MHPSS Surge (RVO) di WHO Nepal: jenis hari kerja, belanja, nota, dan sisa jatah *other costs*. Tab **Catatan** menampung catatan cepat keuangan pribadi (draf) yang diposting agen ke Budget Plan ADB.
 
 - **Tampilan:** GitHub Pages (repo ini, kode saja).
 - **Data:** Firestore proyek `log-harian-nepal` — hanya akun yang didaftarkan di `akses/{uid}`.

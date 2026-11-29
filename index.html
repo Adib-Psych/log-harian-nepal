@@ -231,9 +231,7 @@
         <div><label for="cTgl">Tanggal</label><input id="cTgl" type="date"></div>
         <div><label for="cRek">Rekening / kartu</label>
           <select id="cRek">
-            <option>BNI</option><option>BCA</option><option>Mandiri Platinum (debit)</option><option>Mandiri Signature (CC)</option>
-            <option>BNI Master World (CC)</option><option>BNI Titanium (CC)</option><option>BNI Platinum (CC)</option>
-            <option>BSI Hasanah Card (CC)</option><option>Bank Jatim</option><option>Tunai</option><option>Belum tahu</option>
+            <option>Bank Jatim</option><option>BCA</option><option selected>BNI</option><option>BNI Master World (CC)</option><option>BNI Platinum (CC)</option><option>BNI Titanium (CC)</option><option>BSI Hasanah Card (CC)</option><option>Mandiri Platinum (debit)</option><option>Mandiri Signature (CC)</option><option>Tunai</option><option>Belum tahu</option>
           </select></div>
       </div>
       <div class="amt">
@@ -241,6 +239,7 @@
         <div><label for="cCur">Mata uang</label><select id="cCur"><option>IDR</option><option>NPR</option><option>USD</option><option>EUR</option><option>SGD</option></select></div>
       </div>
       <div><label for="cUr">Uraian</label><input id="cUr" placeholder="mis. Transfer Mas Novi, token listrik Sengkaling" autocomplete="off" maxlength="300"></div>
+      <div><label for="cKan">Kantong <span class="opt">(opsional)</span></label><select id="cKan"><option value="">— Belum dipilih (agen yang menentukan) —</option><option>Agama: ZIS &amp; Ruang Santri</option><option>Alat kerja &amp; profesi</option><option>Aset</option><option>Biaya pembiayaan</option><option>Bisnis &amp; talangan</option><option>Christo</option><option>Gaya hidup</option><option>Keluarga</option><option>Kesehatan &amp; tabungan</option><option>Life on Mission</option><option>Orang tua &amp; Emak</option><option>Piutang</option><option>Rumah NGT</option><option>Rumah Sengkaling</option><option>Transportasi</option></select></div>
       <div><label for="cCat">Catatan untuk agen <span class="opt">(boleh kosong)</span></label><input id="cCat" placeholder="mis. untuk Rumah NGT, bagian talangan Bonsari" autocomplete="off" maxlength="300"></div>
       <div class="uprow">
         <button class="btn primary" id="cSave" type="button" style="flex:1">Simpan catatan</button>

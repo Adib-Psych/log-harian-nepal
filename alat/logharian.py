@@ -102,6 +102,9 @@ def cek_catatan(d):
         return "rekening wajib (maks. 60 karakter)"
     if not isinstance(d.get("uraian"), str) or not 0 < len(d["uraian"].strip()) <= 300:
         return "uraian wajib (maks. 300 karakter)"
+    ka = d.get("kantong")
+    if ka is not None and (not isinstance(ka, str) or not 0 < len(ka) <= 60):
+        return "kantong maks. 60 karakter"
     ca = d.get("catatanAgen")
     if ca is not None and (not isinstance(ca, str) or len(ca) > 300):
         return "catatan untuk agen maks. 300 karakter"
@@ -186,10 +189,11 @@ def main():
         masuk = json.loads(a.json)
         if not isinstance(masuk, dict):
             sys.exit("--json harus objek")
-        bidang = ("tanggal", "arah", "jumlah", "mataUang", "rekening", "uraian", "catatanAgen")
+        bidang = ("tanggal", "arah", "jumlah", "mataUang", "rekening", "uraian", "kantong", "catatanAgen")
         body = {k: masuk.get(k) for k in bidang}
         if isinstance(body["uraian"], str): body["uraian"] = body["uraian"].strip()
         if isinstance(body["catatanAgen"], str): body["catatanAgen"] = body["catatanAgen"].strip() or None
+        if isinstance(body["kantong"], str): body["kantong"] = body["kantong"].strip() or None
         salah = cek_catatan(body)
         if salah:
             print(_json({"ok": False, "galat": salah})); sys.exit(2)

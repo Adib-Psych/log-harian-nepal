@@ -475,12 +475,12 @@ const CT_STATUS={draf:"Draf",terposting:"Terposting",batal:"Dibatalkan"};
 const ribuan=v=>{let t=String(v||"").replace(/[^\d,]/g,"");const k=t.indexOf(",");let i=k<0?t:t.slice(0,k),d=k<0?null:t.slice(k+1).replace(/,/g,"").slice(0,2);i=i.replace(/^0+(?=\d)/,"");return i.replace(/\B(?=(\d{3})+(?!\d))/g,".")+(d===null?"":","+d);};
 $("cAmt").addEventListener("input",e=>{const el=e.target,pos=el.selectionStart??el.value.length,n=el.value.slice(0,pos).replace(/[^\d,]/g,"").length,out=ribuan(el.value);el.value=out;let c=0,p=0;while(p<out.length&&c<n){if(/[\d,]/.test(out[p]))c++;p++;}try{el.setSelectionRange(p,p);}catch(_){}});
 const amtTxt=(n,cur)=>cur==="IDR"?rp(n):`${esc(cur)} ${(Math.round(n*100)/100).toLocaleString("id-ID")}`;
-function ctReset(){ ctEdit=null; $("cTgl").value=todayISO(); $("cAmt").value=""; $("cCur").value="IDR"; $("cUr").value=""; $("cCat").value="";
+function ctReset(){ ctEdit=null; $("cTgl").value=todayISO(); $("cAmt").value=""; $("cCur").value="IDR"; $("cUr").value=""; $("cCat").value=""; $("cKan").value=""; $("cRek").value="BNI";
   setArah("keluar"); $("cCancel").classList.add("hide"); $("cSave").textContent="Simpan catatan"; $("cfMode").textContent=""; }
 function setArah(v){ ctArah=v; document.querySelectorAll("#cArah button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v))); }
 function ctLoad(id){ const c=catatan.get(id); if(!c||c.status!=="draf") return; ctEdit=id;
   $("cTgl").value=c.tanggal||todayISO(); $("cAmt").value=ribuan(String(c.jumlah??"").replace(".",",")); $("cCur").value=c.mataUang||"IDR";
-  $("cRek").value=c.rekening||"Belum tahu"; $("cUr").value=c.uraian||""; $("cCat").value=c.catatanAgen||""; setArah(c.arah||"keluar");
+  $("cRek").value=c.rekening||"Belum tahu"; $("cUr").value=c.uraian||""; $("cCat").value=c.catatanAgen||""; $("cKan").value=c.kantong||""; setArah(c.arah||"keluar");
   $("cCancel").classList.remove("hide"); $("cSave").textContent="Simpan perubahan"; $("cfMode").textContent="mengubah draf";
   $("secCtForm").scrollIntoView({behavior:"smooth",block:"start"}); }
 async function ctSave(){
@@ -489,7 +489,7 @@ async function ctSave(){
   if(!(jumlah>0)){ st.textContent="Isi jumlah lebih dari 0."; st.className="status err"; return; }
   if(!uraian){ st.textContent="Isi uraian."; st.className="status err"; return; }
   const id=ctEdit||("c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)); const old=catatan.get(id); const now=new Date().toISOString();
-  const body={tanggal,arah:ctArah,jumlah,mataUang:$("cCur").value,rekening:$("cRek").value,uraian,catatanAgen:$("cCat").value.trim()||null,
+  const body={tanggal,arah:ctArah,jumlah,mataUang:$("cCur").value,rekening:$("cRek").value,uraian,kantong:$("cKan").value||null,catatanAgen:$("cCat").value.trim()||null,
     status:"draf",createdAt:(old&&old.createdAt)||now,updatedAt:now};
   $("cSave").disabled=true; st.textContent="Menyimpan…"; st.className="status";
   try{ await db.doc("catatan/"+id).set(body); st.textContent=ctEdit?"Perubahan tersimpan.":"Tersimpan sebagai draf."; st.className="status ok"; ctReset(); }
@@ -513,7 +513,7 @@ function renderCatatan(){
     const d=document.createElement("div"); d.className="inv";
     const inn=c.arah==="masuk";
     d.innerHTML=`<span class="k">${esc(c.uraian)}</span><span class="a${inn?" in":""}">${inn?"+":"−"}${amtTxt(c.jumlah,c.mataUang)}</span>
-      <span class="d"><span class="chip ${esc(c.status)}">${CT_STATUS[c.status]||esc(c.status)}</span><span>${esc(longD(c.tanggal))}</span><span>${esc(c.rekening||"–")}</span>${c.catatanAgen?`<span>${esc(c.catatanAgen)}</span>`:""}${c.status==="terposting"&&c.postingRef?`<span class="ref">${esc(c.postingRef)}</span>`:""}</span>`;
+      <span class="d"><span class="chip ${esc(c.status)}">${CT_STATUS[c.status]||esc(c.status)}</span><span>${esc(longD(c.tanggal))}</span><span>${esc(c.rekening||"–")}</span>${c.kantong?`<span class="chip kan">${esc(c.kantong)}</span>`:""}${c.catatanAgen?`<span>${esc(c.catatanAgen)}</span>`:""}${c.status==="terposting"&&c.postingRef?`<span class="ref">${esc(c.postingRef)}</span>`:""}</span>`;
     if(c.status==="draf"){ const act=document.createElement("div"); act.className="act uprow";
       const b1=document.createElement("button"); b1.type="button"; b1.className="btn ghost"; b1.textContent="Ubah"; b1.onclick=()=>ctLoad(c.id);
       const b2=document.createElement("button"); b2.type="button"; b2.className="btn danger"; b2.textContent="Hapus";

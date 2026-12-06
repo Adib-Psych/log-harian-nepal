@@ -1,6 +1,7 @@
 // Log Harian Nepal v2 — logika tampilan diambil dari v1 (artifact claude.ai, versi 1791002175-8ec9);
 // yang berubah: lapisan data (store.js), login, nota, jejak perubahan, dan API agen (window.LH).
 import * as A from "./aturan.js";
+import { invoiceDetailHTML } from "./invoice-details.js";
 import { db as fdb, assets as fassets, notaURL, masuk, keluar, pantauAkun, konteksTulis, imporBundel, auth } from "./store.js";
 import { V1_URL } from "./firebase-config.js";
 
@@ -425,9 +426,10 @@ function renderBayar(){
   const L=$("invList"); L.innerHTML="";
   [...pembayaran].sort((a,b)=>(a.urut||0)-(b.urut||0)).concat([{id:"_akhir",nomor:"Invoice akhir",jenis:"perkiraan",periode:`${sd(A_add(kontrak.invoiceSampai,1))} – ${sd(kontrak.akhir)}`,jumlahEUR:pos.invoiceAkhir,status:"proyeksi"}]).forEach(p=>{
     const el=document.createElement("div"); el.className="inv";
+    const rincian=invoiceDetailHTML(p.catatan);
     const bayarInfo=p.status==="dibayar"?(p.tanggalBayar?`diterima ${sd(p.tanggalBayar)}`:"tanggal terima belum dicatat")+(p.diterimaIDR?` · ${rp(p.diterimaIDR)}`:""):p.diajukan?`diajukan ${sd(p.diajukan)}`:"";
     el.innerHTML=`<span class="k">${esc(p.nomor)}${p.jenis?` <span class="note">· ${esc(p.jenis)}</span>`:""}</span><span class="a">${eur0(p.jumlahEUR||0)}</span>
-      <span class="d"><span class="chip ${esc(p.status)}">${STATUS[p.status]||esc(p.status)}</span>${p.periode?`<span>${esc(p.periode)}</span>`:""}${bayarInfo?`<span>${esc(bayarInfo)}</span>`:""}${p.catatan?`<span>${esc(p.catatan)}</span>`:""}</span>`;
+      <span class="d"><span class="chip ${esc(p.status)}">${STATUS[p.status]||esc(p.status)}</span>${p.periode?`<span>${esc(p.periode)}</span>`:""}${bayarInfo?`<span>${esc(bayarInfo)}</span>`:""}${p.catatan&&!rincian?`<span>${esc(p.catatan)}</span>`:""}</span>${rincian}`;
     if(p.id!=="_akhir"&&(p.status!=="dibayar"||!p.tanggalBayar||!p.diterimaIDR)){
       const act=document.createElement("div"); act.className="act";
       const b=document.createElement("button"); b.type="button"; b.className="btn ghost"; b.textContent=p.status==="dibayar"?"Lengkapi tanggal & Rupiah":"Catat sudah dibayar";

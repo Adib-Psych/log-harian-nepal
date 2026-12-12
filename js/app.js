@@ -2,7 +2,7 @@
 // yang berubah: lapisan data (store.js), login, nota, jejak perubahan, dan API agen (window.LH).
 import * as A from "./aturan.js";
 import { invoiceDetailHTML } from "./invoice-details.js";
-import { db as fdb, assets as fassets, notaURL, masuk, keluar, pantauAkun, konteksTulis, imporBundel, auth } from "./store.js";
+import { db as fdb, assets as fassets, notaURL, masuk, keluar, pantauAkun, konteksTulis, imporBundel, auth, segarkanKoneksi } from "./store.js";
 import { V1_URL } from "./firebase-config.js";
 
 const $=id=>document.getElementById(id);
@@ -595,6 +595,13 @@ window.LH={
 const t0=todayISO(); sel=t0; month=MONTHS.includes(t0.slice(0,7))?t0.slice(0,7):(t0<"2026-09-01"?MONTHS[0]:MONTHS[MONTHS.length-1]);
 $("todayLbl").textContent=longD(t0);
 let unsub=[];
+let sembunyiSejak=0;
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){ sembunyiSejak=Date.now(); return; }
+  if(sembunyiSejak && Date.now()-sembunyiSejak>60000 && db) segarkanKoneksi().catch(e=>console.error(e));
+  sembunyiSejak=0;
+});
+window.addEventListener("online",()=>{ if(db) segarkanKoneksi().catch(e=>console.error(e)); });
 pantauAkun(async user=>{
   unsub.forEach(u=>u()); unsub=[]; db=null; assets=null;
   if(!user){ $("gate").classList.remove("hide"); $("app").classList.add("hide"); $("akun").classList.add("hide"); return; }

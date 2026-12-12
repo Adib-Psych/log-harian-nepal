@@ -4,7 +4,7 @@
 // dan satu dokumen di koleksi `jejak` (hanya bisa ditambah, tidak bisa diubah/dihapus).
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, collection, onSnapshot, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, collection, onSnapshot, writeBatch, serverTimestamp, disableNetwork, enableNetwork } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -14,6 +14,10 @@ export const fs = getFirestore(app);
 export const masuk = () => signInWithPopup(auth, new GoogleAuthProvider());
 export const keluar = () => signOut(auth);
 export const pantauAkun = cb => onAuthStateChanged(auth, cb);
+
+// Safari menidurkan tab latar; saluran langsung Firestore bisa tertinggal sampai tab disentuh lagi.
+// Saat tab kembali terlihat setelah lama tersembunyi, sambungan dibuka ulang agar data langsung segar.
+export async function segarkanKoneksi() { await disableNetwork(fs); await enableNetwork(fs); }
 
 let lewat = "halaman";          // diganti "agen-chrome" oleh window.LH
 let alasan = "";                // alasan untuk tulisan berikutnya (agen wajib mengisi)

@@ -146,3 +146,55 @@ def posisi_pembayaran(pembayaran, kontrak, sisa):
     total = round2(biaya + sisa["totalEUR"])
     return {"dibayar": round2(dibayar), "diajukan": round2(diajukan), "biayaTerinvoice": biaya, "proyeksiTotal": total,
             "invoiceAkhir": round2(total - dibayar - diajukan), "ruangPlafon": round2(kontrak["plafonEUR"] - total)}
+
+
+def proyeksi_kontrak2(hari, k2, cfg, targets=()):
+    """Padanan js proyeksiKontrak2 (kontrak ekstensi: hari tercatat + rencana)."""
+    import datetime as _dt
+    fee = (cfg or {}).get("feePerDay") or 0
+    oc = (cfg or {}).get("ocKtm") or 0
+    libur = set(k2.get("libur") or [0])
+    tambah = set(k2.get("hariKerjaTambahan") or [])
+    bukan = set(k2.get("bukanKerja") or [])
+    ako = {}
+    for a in k2.get("akomodasi") or []:
+        ako[a["tanggal"]] = ako.get(a["tanggal"], 0) + (a.get("eur") or 0)
+    def di_nepal(d):
+        return any(a <= d <= b for a, b in (k2.get("diNepal") or []))
+    out = {"feeHari": 0, "feeTercatat": 0, "ocMalam": 0, "ocEUR": 0, "akomodasiEUR": 0, "impas": [None] * len(targets)}
+    kum = 0
+    t = _dt.date.fromisoformat(k2["mulai"]); end = _dt.date.fromisoformat(k2["akhir"])
+    while t <= end:
+        d = t.isoformat(); h = hari.get(d)
+        js_dow = (t.weekday() + 1) % 7  # Minggu = 0 seperti getUTCDay()
+        if h and h.get("jenis"):
+            kerja = h["jenis"] in BILL; j = jatah_eur(hari, cfg, d)
+            if kerja:
+                out["feeTercatat"] += 1
+        else:
+            n = di_nepal(d)
+            kerja = d in tambah or (n and js_dow not in libur and d not in bukan)
+            j = oc if n else 0
+        if kerja:
+            out["feeHari"] += 1
+        if j:
+            out["ocMalam"] += 1; out["ocEUR"] += j
+        a = ako.get(d, 0); out["akomodasiEUR"] += a
+        kum += (fee if kerja else 0) + j + a
+        for i, x in enumerate(targets):
+            if out["impas"][i] is None and kum >= x:
+                out["impas"][i] = d
+        t += _dt.timedelta(days=1)
+    out["feeEUR"] = out["feeHari"] * fee
+    out["ocEUR"] = round2(out["ocEUR"]); out["akomodasiEUR"] = round2(out["akomodasiEUR"])
+    out["totalEUR"] = round2(out["feeEUR"] + out["ocEUR"] + out["akomodasiEUR"])
+    return out
+
+
+def skenario_pelunasan(k1_akhir, advance, k2_total):
+    A = {"k1Dibayar": round2(k1_akhir), "advanceUntukK2": round2(advance), "pelunasanK2": round2(k2_total - advance)}
+    sisa = round2(advance - k1_akhir)
+    B = {"k1Dibayar": 0, "advanceUntukK2": sisa, "pelunasanK2": round2(k2_total - sisa)}
+    A["masihDiterima"] = round2(A["k1Dibayar"] + advance + A["pelunasanK2"])
+    B["masihDiterima"] = round2(advance + B["pelunasanK2"])
+    return {"A": A, "B": B}

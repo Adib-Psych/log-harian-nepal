@@ -118,3 +118,41 @@ export function posisiPembayaran(pembayaran, kontrak, sisa) {
   return { dibayar: round2(dibayar), diajukan: round2(diajukan), biayaTerinvoice, proyeksiTotal,
     invoiceAkhir: round2(proyeksiTotal - dibayar - diajukan), ruangPlafon: round2(kontrak.plafonEUR - proyeksiTotal) };
 }
+
+// ---------- Kontrak 2 (ekstensi): hari tercatat + rencana, dan kapan advance "terlunasi" kerja ----------
+// k2: {mulai, akhir, diNepal:[[dari,sampai],...], hariKerjaTambahan:[], bukanKerja:[], libur:[0..6], akomodasi:[{tanggal,eur}]}
+export function proyeksiKontrak2(st, k2, cfg, targets = []) {
+  const hari = st.hari instanceof Map ? st.hari : new Map(Object.entries(st.hari || {}));
+  const fee = (cfg && cfg.feePerDay) || 0, oc = (cfg && cfg.ocKtm) || 0;
+  const libur = new Set(k2.libur || [0]), tambah = new Set(k2.hariKerjaTambahan || []), bukan = new Set(k2.bukanKerja || []);
+  const ako = {}; (k2.akomodasi || []).forEach(a => { ako[a.tanggal] = (ako[a.tanggal] || 0) + (a.eur || 0); });
+  const diNepal = d => (k2.diNepal || []).some(([a, b]) => d >= a && d <= b);
+  const P = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+  const out = { feeHari: 0, feeTercatat: 0, ocMalam: 0, ocEUR: 0, akomodasiEUR: 0, impas: targets.map(() => null) };
+  let kum = 0;
+  for (let t = P(k2.mulai); t <= P(k2.akhir); t += 864e5) {
+    const d = new Date(t).toISOString().slice(0, 10), h = hari.get(d);
+    let kerja, j;
+    if (h && h.jenis) { kerja = BILL.has(h.jenis); j = jatahEUR(hari, cfg, d); if (kerja) out.feeTercatat++; }
+    else { const n = diNepal(d); kerja = tambah.has(d) || (n && !libur.has(new Date(t).getUTCDay()) && !bukan.has(d)); j = n ? oc : 0; }
+    if (kerja) out.feeHari++;
+    if (j) { out.ocMalam++; out.ocEUR += j; }
+    const a = ako[d] || 0; out.akomodasiEUR += a;
+    kum += (kerja ? fee : 0) + j + a;
+    targets.forEach((x, i) => { if (out.impas[i] === null && kum >= x) out.impas[i] = d; });
+  }
+  out.feeEUR = out.feeHari * fee;
+  out.ocEUR = round2(out.ocEUR); out.akomodasiEUR = round2(out.akomodasiEUR);
+  out.totalEUR = round2(out.feeEUR + out.ocEUR + out.akomodasiEUR);
+  return out;
+}
+
+// Dua skenario pelunasan: A = sisa klaim kontrak 1 dibayar terpisah; B = sisa klaim kontrak 1 ditutup dari advance kontrak 2.
+export function skenarioPelunasan(k1Akhir, advance, k2Total) {
+  const A = { k1Dibayar: round2(k1Akhir), advanceUntukK2: round2(advance), pelunasanK2: round2(k2Total - advance) };
+  const sisaAdv = round2(advance - k1Akhir);
+  const B = { k1Dibayar: 0, advanceUntukK2: sisaAdv, pelunasanK2: round2(k2Total - sisaAdv) };
+  A.masihDiterima = round2(A.k1Dibayar + advance + A.pelunasanK2);
+  B.masihDiterima = round2(advance + B.pelunasanK2);
+  return { A, B };
+}

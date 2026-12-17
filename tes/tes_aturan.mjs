@@ -18,5 +18,10 @@ cek("jatah", r.jatahEUR, 83 * 5 + 38); // ktm: 09-12 (tiba), 09-14, 09-30, 10-02
 cek("sisa tercatat (2 Okt libur)", out.sisa.feeTercatat, 0); cek("hari tanpa catatan", out.sisa.hariTanpaCatatan, 9);
 cek("fee perkiraan (Minggu libur, hari akhir dihitung)", out.sisa.feePerkiraan, 8);
 cek("pembayaran kontrak lain tidak ikut (diajukan hanya 100)", out.posisi.diajukan, 100);
+out.k2 = A.proyeksiKontrak2({ hari: new Map() }, v.kontrak2, v.cfg_k2, [19563.5, 19563.5 - 10900.09]);
+out.skenario = A.skenarioPelunasan(10900.09, 19563.5, out.k2.totalEUR);
+cek("k2 hari fee (2 WFH + 2 travel + 45 + 22)", out.k2.feeHari, 71); cek("k2 malam Nepal", out.k2.ocMalam, 80);
+cek("k2 total", out.k2.totalEUR, 31075.27);
+cek("total sama di dua skenario", out.skenario.A.masihDiterima, out.skenario.B.masihDiterima);
 writeFileSync(new URL("./keluaran_js.json", import.meta.url), JSON.stringify(out, null, 1));
 console.log("OK js", JSON.stringify(out.ringkas));

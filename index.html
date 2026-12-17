@@ -187,24 +187,33 @@
       </div>
       <span class="pill" id="pbPill">–</span>
     </div>
-    <div class="hstack pb" role="img" id="pbBar" aria-label="Posisi terhadap plafon kontrak"><i id="pbB1" class="dib"></i><i id="pbB2" class="aju"></i><i id="pbB3" class="proy"></i></div>
+    <div class="hstack pb" role="img" id="pbBar" aria-label="Posisi terhadap plafon penugasan"><i id="pbB1" class="dib"></i><i id="pbB2" class="aju"></i><i id="pbB3" class="proy"></i></div>
     <div class="pbleg"><span><i class="dib"></i>Diterima</span><span><i class="aju"></i>Diajukan</span><span><i class="proy"></i>Perkiraan sisa</span><span>Plafon <b id="pbPlafon">–</b></span></div>
     <div class="hgrid">
-      <div><span>Perkiraan total kontrak</span><b id="pbTotal">–</b><small id="pbTotalS">–</small></div>
-      <div><span>Perkiraan invoice akhir</span><b id="pbAkhir">–</b><small id="pbAkhirS">–</small></div>
-      <div><span>Ruang plafon</span><b id="pbRuang">–</b><small>sisa di bawah plafon</small></div>
+      <div><span>Masih menunggu</span><b id="pbTotal">–</b><small id="pbTotalS">–</small></div>
+      <div><span>Belum ditagih (perkiraan)</span><b id="pbAkhir">–</b><small id="pbAkhirS">–</small></div>
+      <div><span>Ruang plafon penugasan</span><b id="pbRuang">–</b><small>sisa di bawah plafon</small></div>
     </div>
   </section>
 
-  <section class="card" data-v="bayar" aria-labelledby="invT">
-    <div class="dayhead"><h2 id="invT">Invoice &amp; pembayaran</h2><span class="note" id="invSub"></span></div>
+  <section class="card kcard" data-v="bayar" aria-labelledby="k1T">
+    <div class="dayhead"><h2 id="k1T">Kontrak 1</h2><span class="note" id="k1Sub"></span></div>
     <div id="invList" class="invs"></div>
+    <div class="dtab ktot" id="k1Tot"></div>
+    <details class="krinci"><summary>Rincian sisa sampai akhir kontrak 1</summary><div class="dtab" id="pyTab"></div><p class="note" id="pyNote" style="margin:0"></p></details>
   </section>
 
-  <section class="card" data-v="bayar" aria-labelledby="pyT">
-    <div class="dayhead"><h2 id="pyT">Perkiraan sampai akhir kontrak</h2><span class="note" id="pySub"></span></div>
-    <div class="dtab" id="pyTab"></div>
-    <p class="note" id="pyNote" style="margin:0"></p>
+  <section class="card kcard" data-v="bayar" aria-labelledby="k2T">
+    <div class="dayhead"><h2 id="k2T">Kontrak 2 · ekstensi</h2><span class="note" id="k2Sub"></span></div>
+    <div id="invList2" class="invs"></div>
+    <div class="dtab ktot" id="k2Tot"></div>
+    <details class="krinci"><summary>Rincian perkiraan kontrak 2</summary><div class="dtab" id="k2Tab"></div><p class="note" id="k2Note" style="margin:0"></p></details>
+  </section>
+
+  <section class="card skcard" data-v="bayar" aria-labelledby="skT">
+    <div class="dayhead"><h2 id="skT">Perkiraan sampai akhir penugasan</h2><span class="note">dua skenario</span></div>
+    <p class="note" style="margin:0">Mekanisme RVO untuk sisa klaim kontrak 1 belum pasti. Total yang diterima sama di kedua skenario; yang berbeda hanya waktunya.</p>
+    <div class="sk" id="skTab"></div>
   </section>
 
   <!-- ===== tampilan Catatan (catatan cepat keuangan pribadi → Budget Plan) ===== -->

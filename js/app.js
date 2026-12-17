@@ -24,7 +24,7 @@ let db=null, assets=null, cfg=null, hari=new Map(), entri=new Map(), kurs=[];
 let sel=null, month=null, dayBusy=false, dayDraft=null, dayDirty=false, dayStamp=null;
 let form=null;
 let loaded={config:false,hari:false,entri:false,kurs:false};
-let pembayaran=[], kontrak=null;
+let pembayaran=[], kontrak=null, kontrak2=null;
 let catatan=new Map(), ctEdit=null, ctArah="keluar", ctFilter="draf";
 
 const todayISO=()=>new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -408,47 +408,79 @@ function renderAll(){ if(!db) return; clearTimeout(rT); rT=setTimeout(()=>{ rend
 /* ---------- pembayaran ---------- */
 const eur0=n=>"€"+(Math.round(n*100)/100).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2});
 const STATUS={dibayar:"Dibayar",diajukan:"Diajukan, menunggu",proyeksi:"Perkiraan"};
+function invRow(p,L){
+  const el=document.createElement("div"); el.className="inv";
+  const rincian=p.id==="_akhir"||p.id==="_akhir2"?"":invoiceDetailHTML(p.catatan);
+  const bayarInfo=p.status==="dibayar"?(p.tanggalBayar?`diterima ${sd(p.tanggalBayar)}`:"tanggal terima belum dicatat")+(p.diterimaIDR?` · ${rp(p.diterimaIDR)}`:""):p.diajukan?`diajukan ${sd(p.diajukan)}`:"";
+  el.innerHTML=`<span class="k">${esc(p.nomor)}${p.jenis?` <span class="note">· ${esc(p.jenis)}</span>`:""}</span><span class="a">${eur0(p.jumlahEUR||0)}</span>
+    <span class="d"><span class="chip ${esc(p.status)}">${STATUS[p.status]||esc(p.status)}</span>${p.periode?`<span>${esc(p.periode)}</span>`:""}${bayarInfo?`<span>${esc(bayarInfo)}</span>`:""}${p.catatan&&!rincian&&!p.id.startsWith("_")?`<span>${esc(p.catatan)}</span>`:""}</span>${rincian}`;
+  if(!p.id.startsWith("_")&&(p.status!=="dibayar"||!p.tanggalBayar||!p.diterimaIDR)){
+    const act=document.createElement("div"); act.className="act";
+    const b=document.createElement("button"); b.type="button"; b.className="btn ghost"; b.textContent=p.status==="dibayar"?"Lengkapi tanggal & Rupiah":"Catat sudah dibayar";
+    b.onclick=()=>formBayar(el,p); act.appendChild(b); el.appendChild(act);
+  }
+  L.appendChild(el);
+}
 function renderBayar(){
   if(!kontrak||!cfg){ $("pbDiterima").textContent="–"; $("invList").innerHTML='<p class="note" style="margin:0">Data kontrak belum ada.</p>'; return; }
-  const sisa=A.proyeksiSisa({hari},kontrak,cfg), pos=A.posisiPembayaran(pembayaran,kontrak,sisa), pl=kontrak.plafonEUR;
-  $("pbDiterima").textContent=eur0(pos.dibayar);
-  const nDib=pembayaran.filter(p=>p.status==="dibayar").length;
-  $("pbSub").innerHTML=`<small>${nDib} pembayaran · biaya yang sudah ditagih ${eur0(pos.biayaTerinvoice)}</small>`;
-  const pill=$("pbPill"); const over=pos.ruangPlafon<0; pill.className="pill"+(over?" bad":pos.diajukan>0?" warn":""); pill.textContent=over?"Melewati plafon":pos.diajukan>0?"Ada yang menunggu":"Semua invoice lunas";
-  const w=v=>Math.max(0,Math.min(100,v/pl*100))+"%";
-  $("pbB1").style.width=w(pos.dibayar); $("pbB2").style.width=w(pos.diajukan); $("pbB3").style.width=w(Math.max(0,pos.invoiceAkhir));
-  $("pbBar").setAttribute("aria-label",`Diterima ${Math.round(pos.dibayar/pl*100)} persen dari plafon`);
-  $("pbPlafon").textContent=eur0(pl);
-  $("pbTotal").textContent=eur0(pos.proyeksiTotal); $("pbTotalS").textContent=`${Math.round(pos.proyeksiTotal/pl*100)}% plafon`;
-  $("pbAkhir").textContent=eur0(pos.invoiceAkhir); $("pbAkhirS").textContent=`sampai ${sd(kontrak.akhir)}`;
-  $("pbRuang").textContent=(pos.ruangPlafon<0?"−":"")+eur0(Math.abs(pos.ruangPlafon));
-  // daftar invoice + baris perkiraan invoice akhir
+  const k2=kontrak2, isK2=p=>k2&&p.kontrak===k2.nomor;
+  const p1=pembayaran.filter(p=>!isK2(p)), p2=pembayaran.filter(isK2);
+  const sisa=A.proyeksiSisa({hari},kontrak,cfg), pos=A.posisiPembayaran(p1,kontrak,sisa), pl1=kontrak.plafonEUR;
+  const sum=(l,st)=>l.filter(p=>p.status===st).reduce((a,p)=>a+(p.jumlahEUR||0),0);
+  const dib1=sum(p1,"dibayar"), dib2=sum(p2,"dibayar"), aju2=sum(p2,"diajukan");
+  const adv=k2?(k2.advanceEUR||0):0;
+  const k2p=k2?A.proyeksiKontrak2({hari},k2,cfg,[adv,adv-pos.invoiceAkhir]):null;
+  const sk=k2p?A.skenarioPelunasan(pos.invoiceAkhir,adv,k2p.totalEUR):null;
+  const plT=pl1+(k2?k2.plafonEUR||0:0), dibT=dib1+dib2, ajuT=pos.diajukan+aju2;
+  const masih=sk?sk.A.masihDiterima-aju2:pos.invoiceAkhir; // yang belum diajukan
+  // hero
+  $("pbDiterima").textContent=eur0(dibT);
+  $("pbSub").innerHTML=`<small>Kontrak 1 ${eur0(dib1)}${k2?` · Kontrak 2 ${eur0(dib2)}`:""}</small>`;
+  const pill=$("pbPill"); pill.className="pill"+(ajuT>0?" warn":""); pill.textContent=ajuT>0?"Ada yang menunggu":"Semua invoice lunas";
+  const w=v=>Math.max(0,Math.min(100,v/plT*100))+"%";
+  $("pbB1").style.width=w(dibT); $("pbB2").style.width=w(ajuT); $("pbB3").style.width=w(Math.max(0,masih));
+  $("pbBar").setAttribute("aria-label",`Diterima ${Math.round(dibT/plT*100)} persen dari plafon penugasan`);
+  $("pbPlafon").textContent=eur0(plT);
+  $("pbTotal").textContent=eur0(ajuT); $("pbTotalS").textContent=ajuT>0?"invoice sudah diajukan":"tidak ada";
+  $("pbAkhir").textContent=eur0(masih); $("pbAkhirS").textContent=k2?`sampai ${sd(k2.akhir)}`:`sampai ${sd(kontrak.akhir)}`;
+  const ruang=plT-(pos.proyeksiTotal+(k2p?k2p.totalEUR:0));
+  $("pbRuang").textContent=(ruang<0?"−":"")+eur0(Math.abs(ruang));
+  // kontrak 1
+  $("k1Sub").textContent=`${kontrak.nomor||""} · s.d. ${sd(kontrak.akhir)} · plafon ${eur0(pl1)}`;
   const L=$("invList"); L.innerHTML="";
-  [...pembayaran].sort((a,b)=>(a.urut||0)-(b.urut||0)).concat([{id:"_akhir",nomor:"Invoice akhir",jenis:"perkiraan",periode:`${sd(A_add(kontrak.invoiceSampai,1))} – ${sd(kontrak.akhir)}`,jumlahEUR:pos.invoiceAkhir,status:"proyeksi"}]).forEach(p=>{
-    const el=document.createElement("div"); el.className="inv";
-    const rincian=invoiceDetailHTML(p.catatan);
-    const bayarInfo=p.status==="dibayar"?(p.tanggalBayar?`diterima ${sd(p.tanggalBayar)}`:"tanggal terima belum dicatat")+(p.diterimaIDR?` · ${rp(p.diterimaIDR)}`:""):p.diajukan?`diajukan ${sd(p.diajukan)}`:"";
-    el.innerHTML=`<span class="k">${esc(p.nomor)}${p.jenis?` <span class="note">· ${esc(p.jenis)}</span>`:""}</span><span class="a">${eur0(p.jumlahEUR||0)}</span>
-      <span class="d"><span class="chip ${esc(p.status)}">${STATUS[p.status]||esc(p.status)}</span>${p.periode?`<span>${esc(p.periode)}</span>`:""}${bayarInfo?`<span>${esc(bayarInfo)}</span>`:""}${p.catatan&&!rincian?`<span>${esc(p.catatan)}</span>`:""}</span>${rincian}`;
-    if(p.id!=="_akhir"&&(p.status!=="dibayar"||!p.tanggalBayar||!p.diterimaIDR)){
-      const act=document.createElement("div"); act.className="act";
-      const b=document.createElement("button"); b.type="button"; b.className="btn ghost"; b.textContent=p.status==="dibayar"?"Lengkapi tanggal & Rupiah":"Catat sudah dibayar";
-      b.onclick=()=>formBayar(el,p); act.appendChild(b); el.appendChild(act);
-    }
-    L.appendChild(el);
-  });
-  $("invSub").textContent=`plafon ${eur0(pl)}`;
-  // perkiraan
-  const r=(l,v,s2)=>`<div class="r"><span>${l}</span><b>${eur0(v)}</b>${s2?`<small>${s2}</small>`:""}</div>`;
-  $("pySub").textContent=`${sd(A_add(kontrak.invoiceSampai,1))} – ${sd(kontrak.akhir)}`;
+  [...p1].sort((a,b)=>(a.urut||0)-(b.urut||0)).concat([{id:"_akhir",nomor:"Invoice akhir",jenis:"perkiraan",periode:`${sd(A_add(kontrak.invoiceSampai,1))} – ${sd(kontrak.akhir)}`,jumlahEUR:pos.invoiceAkhir,status:"proyeksi"}]).forEach(p=>invRow(p,L));
+  const r=(l,v,s2,cls)=>`<div class="r${cls?" "+cls:""}"><span>${l}</span><b>${eur0(v)}</b>${s2?`<small>${s2}</small>`:""}</div>`;
+  $("k1Tot").innerHTML=r("Perkiraan total kontrak 1",pos.proyeksiTotal,`${Math.round(pos.proyeksiTotal/pl1*100)}% plafon`)
+    +r("Sudah diterima",dib1,"")+r("Belum terbayar",pos.invoiceAkhir,"klaim akhir, diajukan setelah kontrak selesai","hl");
   $("pyTab").innerHTML=r("Fee",sisa.feeEUR,`${sisa.feeTercatat} hari tercatat + ${sisa.feePerkiraan} hari perkiraan × €${cfg.feePerDay}`)
     +r("Other costs",sisa.ocEUR,`${sisa.ocHari} hari berjatah`)
     +r("Akomodasi",sisa.akomodasiEUR,esc(kontrak.akomodasiCatatan||""))
     +r("Lain-lain",sisa.lainEUR,esc(kontrak.lainCatatan||""))
     +r("Total perkiraan",sisa.totalEUR,"");
-  const hfInv=pembayaran.reduce((a,p)=>a+(p.hariFee||0),0), hfTot=hfInv+sisa.feeTercatat+sisa.feePerkiraan, ang=kontrak.hariFeeAnggaran;
+  const hfInv=p1.reduce((a,p)=>a+(p.hariFee||0),0), hfTot=hfInv+sisa.feeTercatat+sisa.feePerkiraan, ang=kontrak.hariFeeAnggaran;
   if(ang) $("pyTab").innerHTML+=`<div class="r"><span>Hari fee seluruh kontrak</span><b class="${hfTot>ang?"neg":""}">${hfTot} dari ${ang} hari</b><small>${hfInv} sudah ditagih + ${sisa.feeTercatat+sisa.feePerkiraan} perkiraan${hfTot>ang?` · ${hfTot-ang} hari di atas anggaran perlu persetujuan RVO`:""}</small></div>`;
   $("pyNote").textContent=kontrak.catatan||"";
+  // kontrak 2
+  const L2=$("invList2"); L2.innerHTML="";
+  if(!k2){ $("k2Sub").textContent=""; L2.innerHTML='<p class="note" style="margin:0">Data kontrak 2 belum ada.</p>'; $("k2Tot").innerHTML=""; $("k2Tab").innerHTML=""; $("skTab").innerHTML=""; return; }
+  $("k2Sub").textContent=`${k2.nomor} · ${sd(k2.mulai)} – ${sd(k2.akhir)} · plafon ${eur0(k2.plafonEUR||0)}`;
+  [...p2].sort((a,b)=>(a.urut||0)-(b.urut||0)).concat([{id:"_akhir2",nomor:"Pelunasan akhir",jenis:"perkiraan",periode:`setelah ${sd(k2.akhir)}`,jumlahEUR:sk.A.pelunasanK2,status:"proyeksi"}]).forEach(p=>invRow(p,L2));
+  $("k2Tot").innerHTML=r("Perkiraan total kontrak 2",k2p.totalEUR,`${Math.round(k2p.totalEUR/(k2.plafonEUR||1)*100)}% plafon`)
+    +r("Advance",adv,dib2>=adv?"sudah diterima":aju2?"diajukan, belum diterima":"")
+    +r("Pelunasan akhir",sk.A.pelunasanK2,"bila sisa kontrak 1 dibayar terpisah","hl");
+  $("k2Tab").innerHTML=r("Fee",k2p.feeEUR,`${k2p.feeHari} hari${k2p.feeTercatat?` (${k2p.feeTercatat} tercatat)`:""} × €${cfg.feePerDay}`)
+    +r("Other costs",k2p.ocEUR,`${k2p.ocMalam} malam di Nepal`)
+    +r("Akomodasi",k2p.akomodasiEUR,`${(k2.akomodasi||[]).length} invoice Haven`)
+    +r("Total perkiraan",k2p.totalEUR,"");
+  $("k2Note").textContent=k2.catatan||"";
+  // dua skenario
+  const c=(v)=>`<b>${eur0(v)}</b>`, dt=(d)=>d?`<b>${longD(d)}</b>`:"<b>–</b>";
+  $("skTab").innerHTML=`<div class="skh"><span></span><span>A · dibayar terpisah</span><span>B · ditutup dari advance</span></div>
+    <div class="skr"><span>Sisa klaim kontrak 1</span>${c(sk.A.k1Dibayar)}<b>ditutup advance</b></div>
+    <div class="skr"><span>Advance yang tersisa untuk kontrak 2</span>${c(sk.A.advanceUntukK2)}${c(sk.B.advanceUntukK2)}</div>
+    <div class="skr"><span>Advance habis dikerjakan kira-kira</span>${dt(k2p.impas[0])}${dt(k2p.impas[1])}</div>
+    <div class="skr"><span>Pelunasan akhir kontrak 2</span>${c(sk.A.pelunasanK2)}${c(sk.B.pelunasanK2)}</div>
+    <div class="skr tot"><span>Total masih akan diterima</span>${c(sk.A.masihDiterima)}${c(sk.B.masihDiterima)}</div>`;
 }
 function A_add(s,n){ return addD(s,n); }
 function formBayar(el,p){
@@ -619,6 +651,7 @@ pantauAkun(async user=>{
   unsub.push(db.collection("kurs").onSnapshot(q=>{ const a=[]; q.docs.forEach(d=>{ if(d.exists) a.push(Object.assign({tanggal:d.id},d.data())); }); a.sort((x,y)=>x.tanggal.localeCompare(y.tanggal)); kurs=a; loaded.kurs=true; renderAll(); },err));
   unsub.push(db.collection("hari").onSnapshot(q=>{ const m=new Map(); q.docs.forEach(d=>{ if(d.exists){ const v=d.data(); m.set(v.tanggal||d.id,Object.assign({tanggal:d.id},v)); } }); hari=m; loaded.hari=true; renderAll(); $("secImpor").classList.toggle("hide",!!(hari.size||entri.size)); },err));
   unsub.push(db.doc("config/kontrak").onSnapshot(sn=>{ kontrak=sn.exists?sn.data():null; renderAll(); },err));
+  unsub.push(db.doc("config/kontrak2").onSnapshot(sn=>{ kontrak2=sn.exists?sn.data():null; renderAll(); },err));
   unsub.push(db.collection("catatan").onSnapshot(q=>{ const m=new Map(); q.docs.forEach(d=>{ if(d.exists) m.set(d.id,Object.assign({id:d.id},d.data())); }); catatan=m; renderCatatan(); },err));
   unsub.push(db.collection("pembayaran").onSnapshot(q=>{ pembayaran=q.docs.filter(d=>d.exists).map(d=>Object.assign({id:d.id},d.data())); renderAll(); },err));
   unsub.push(db.collection("entri").onSnapshot(q=>{ const m=new Map(); q.docs.forEach(d=>{ if(d.exists) m.set(d.id,Object.assign({id:d.id},d.data())); }); entri=m; loaded.entri=true; renderAll(); $("secImpor").classList.toggle("hide",!!(hari.size||entri.size)); },err));

@@ -174,6 +174,11 @@ def main():
                     sys.exit(f"Kolom wajib entri tidak ada: {f}")
         if a.koleksi == "hari":
             body["tanggal"] = a.id; body["updatedAt"] = now
+        if a.koleksi in ("config", "pembayaran"):
+            # 17 Des 2026: tulis sebagian (mis. satu kolom) tidak boleh menimpa dokumen; gabung dengan isi lama.
+            ref = db.collection(a.koleksi if a.koleksi != "config" else "config").document(a.id).get()
+            if ref.exists:
+                body = {**_bersih(ref.to_dict()), **body}
         path = f"config/{a.id}" if a.koleksi == "config" else f"{a.koleksi}/{a.id}"
         tulis(db, fs, path, body, a.alasan); print("OK", path); return
     if a.cmd == "kurs":

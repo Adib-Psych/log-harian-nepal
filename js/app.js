@@ -467,7 +467,7 @@ function renderBayar(){
   [...p1].sort((a,b)=>(a.urut||0)-(b.urut||0)).concat([{id:"_akhir",nomor:"Invoice akhir",jenis:kunci?"penutupan":"perkiraan",periode:`${sd(A_add(kontrak.invoiceSampai,1))} – ${sd(kontrak.akhir)}`,jumlahEUR:pos.invoiceAkhir,status:kunci?"terkunci":"proyeksi",html:akhirHTML(sisa,pos,p1)}]).forEach(p=>invRow(p,L));
   const r=(l,v,s2,cls)=>`<div class="r${cls?" "+cls:""}"><span>${l}</span><b>${eur0(v)}</b>${s2?`<small>${s2}</small>`:""}</div>`;
   $("k1Tot").innerHTML=r(kunci?"Total kontrak 1 (terkunci)":"Perkiraan total kontrak 1",pos.proyeksiTotal,`${Math.round(pos.proyeksiTotal/pl1*100)}% plafon`)
-    +r("Sudah diterima",dib1,"")+r("Belum terbayar",pos.invoiceAkhir,"klaim akhir, diajukan setelah kontrak selesai","hl");
+    +r("Sudah diterima",dib1,"","hl ok")+r("Belum terbayar",pos.invoiceAkhir,"klaim akhir, diajukan setelah kontrak selesai","hl bad");
   $("pyTab").innerHTML=r("Fee",sisa.feeEUR,`${sisa.feeTercatat} hari tercatat + ${sisa.feePerkiraan} hari perkiraan × €${cfg.feePerDay}`)
     +r("Other costs",sisa.ocEUR,`${sisa.ocHari} hari berjatah`)
     +r("Akomodasi",sisa.akomodasiEUR,esc(kontrak.akomodasiCatatan||""))
@@ -482,8 +482,8 @@ function renderBayar(){
   $("k2Sub").textContent=`${k2.nomor} · ${sd(k2.mulai)} – ${sd(k2.akhir)} · plafon ${eur0(k2.plafonEUR||0)}`;
   [...p2].sort((a,b)=>(a.urut||0)-(b.urut||0)).concat([{id:"_akhir2",nomor:"Pelunasan akhir",jenis:"perkiraan",periode:`setelah ${sd(k2.akhir)}`,jumlahEUR:sk.A.pelunasanK2,status:"proyeksi"}]).forEach(p=>invRow(p,L2));
   $("k2Tot").innerHTML=r("Perkiraan total kontrak 2",k2p.totalEUR,`${Math.round(k2p.totalEUR/(k2.plafonEUR||1)*100)}% plafon`)
-    +r("Advance",adv,dib2>=adv?"sudah diterima":aju2?"diajukan, belum diterima":"")
-    +r("Pelunasan akhir",sk.A.pelunasanK2,"bila sisa kontrak 1 dibayar terpisah","hl");
+    +r("Advance",adv,dib2>=adv?"sudah diterima":aju2?"diajukan, belum diterima":"",dib2>=adv?"hl ok":"hl bad")
+    +r("Pelunasan akhir",sk.A.pelunasanK2,"bila sisa kontrak 1 dibayar terpisah","hl bad");
   $("k2Tab").innerHTML=r("Fee",k2p.feeEUR,`${k2p.feeHari} hari${k2p.feeTercatat?` (${k2p.feeTercatat} tercatat)`:""} × €${cfg.feePerDay}`)
     +r("Other costs",k2p.ocEUR,`${k2p.ocMalam} malam di Nepal`)
     +r("Akomodasi",k2p.akomodasiEUR,`${(k2.akomodasi||[]).length} invoice Haven`)

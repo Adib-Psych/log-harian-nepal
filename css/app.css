@@ -322,3 +322,10 @@ body:not(.view-bayar) [data-v="bayar"],body:not(.view-catatan) [data-v="catatan"
 .invs .inv.paid .inv-detail,.invs .inv.unpaid .inv-detail{background:var(--surface);border-radius:10px}
 .chip.terkunci{background:var(--bad);color:#fff}
 .invs .inv.paid .chip,.invs .inv.unpaid .chip:not(.terkunci){background:#fff}
+/* baris tagihan: hijau = sudah dibayar, merah = belum dibayar (Adib 17 Des) */
+.inv.paid .inv-items tfoot tr:last-child{background:var(--okbg);color:var(--ok)}
+.inv.unpaid .inv-items tfoot tr:last-child{background:var(--badbg);color:var(--bad)}
+.ktot .r.hl.bad{background:var(--badbg)}
+.ktot .r.hl.bad>span,.ktot .r.hl.bad>b{color:var(--bad)}
+.ktot .r.hl.ok{background:var(--okbg)}
+.ktot .r.hl.ok>span,.ktot .r.hl.ok>b{color:var(--ok)}

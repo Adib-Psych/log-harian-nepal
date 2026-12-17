@@ -316,3 +316,9 @@ body:not(.view-bayar) [data-v="bayar"],body:not(.view-catatan) [data-v="catatan"
 }
 #secBayarHero .hgrid{grid-template-columns:repeat(3,minmax(0,1fr))} #secBayarHero .hgrid b{overflow-wrap:anywhere}
 #secBayarHero .top{flex-wrap:wrap}
+/* status bayar langsung terlihat: hijau = dibayar, merah = belum dibayar (Adib 17 Des) */
+.invs .inv.paid{background:var(--okbg);border-radius:12px;padding:12px;border-top:0;margin-top:6px}
+.invs .inv.unpaid{background:var(--badbg);border-radius:12px;padding:12px;border-top:0;margin-top:6px}
+.invs .inv.paid .inv-detail,.invs .inv.unpaid .inv-detail{background:var(--surface);border-radius:10px}
+.chip.terkunci{background:var(--bad);color:#fff}
+.invs .inv.paid .chip,.invs .inv.unpaid .chip:not(.terkunci){background:#fff}

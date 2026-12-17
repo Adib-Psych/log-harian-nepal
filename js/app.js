@@ -407,10 +407,10 @@ function renderAll(){ if(!db) return; clearTimeout(rT); rT=setTimeout(()=>{ rend
 
 /* ---------- pembayaran ---------- */
 const eur0=n=>"€"+(Math.round(n*100)/100).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2});
-const STATUS={dibayar:"Dibayar",diajukan:"Diajukan, menunggu",proyeksi:"Perkiraan"};
+const STATUS={dibayar:"Dibayar",diajukan:"Diajukan, menunggu",proyeksi:"Perkiraan",terkunci:"Terkunci, belum diajukan"};
 function invRow(p,L){
-  const el=document.createElement("div"); el.className="inv";
-  const rincian=p.id==="_akhir"||p.id==="_akhir2"?"":invoiceDetailHTML(p.catatan);
+  const el=document.createElement("div"); el.className="inv "+(p.status==="dibayar"?"paid":"unpaid");
+  const rincian=p.html||(p.id==="_akhir"||p.id==="_akhir2"?"":invoiceDetailHTML(p.catatan));
   const bayarInfo=p.status==="dibayar"?(p.tanggalBayar?`diterima ${sd(p.tanggalBayar)}`:"tanggal terima belum dicatat")+(p.diterimaIDR?` · ${rp(p.diterimaIDR)}`:""):p.diajukan?`diajukan ${sd(p.diajukan)}`:"";
   el.innerHTML=`<span class="k">${esc(p.nomor)}${p.jenis?` <span class="note">· ${esc(p.jenis)}</span>`:""}</span><span class="a">${eur0(p.jumlahEUR||0)}</span>
     <span class="d"><span class="chip ${esc(p.status)}">${STATUS[p.status]||esc(p.status)}</span>${p.periode?`<span>${esc(p.periode)}</span>`:""}${bayarInfo?`<span>${esc(bayarInfo)}</span>`:""}${p.catatan&&!rincian&&!p.id.startsWith("_")?`<span>${esc(p.catatan)}</span>`:""}</span>${rincian}`;
@@ -420,6 +420,21 @@ function invRow(p,L){
     b.onclick=()=>formBayar(el,p); act.appendChild(b); el.appendChild(act);
   }
   L.appendChild(el);
+}
+function budgetNote(hk,p1){ const inv=p1.reduce((a,p)=>a+(p.hariFee||0),0), tot=inv+hk, ang=kontrak.hariFeeAnggaran; return ang?`Hari fee kontrak 1: ${inv} sudah ditagih + ${hk} = ${tot} dari anggaran ${ang} hari${tot>ang?` (${tot-ang} hari di atas anggaran; masih di bawah plafon euro dan batas 162 hari penugasan)`:""}. `:""; }
+function akhirHTML(sisa,pos,p1){
+  // rincian invoice akhir kontrak 1: hari kerja & malam per lokasi dari tab Harian (perkiraan bila belum dicatat)
+  const fee=cfg.feePerDay||0; let ktm=0,nep=0,ktmE=0,nepE=0;
+  for(let d=A_add(kontrak.invoiceSampai,1); d<=kontrak.akhir; d=A_add(d,1)){ const j=A.jatahEUR(hari,cfg,d); if(j===cfg.ocKtm){ktm++;ktmE+=j;} else if(j){nep++;nepE+=j;} }
+  const hk=sisa.feeTercatat+sisa.feePerkiraan, e=esc, f=eur0;
+  const per=sisa.feePerkiraan?` (${sisa.feeTercatat} tercatat + ${sisa.feePerkiraan} perkiraan)`:"";
+  const rows=[["Fee pekerjaan",`${hk} hari × ${f(fee)}${per}`,sisa.feeEUR],
+    ["Other costs Kathmandu",`${ktm} hari × ${f(cfg.ocKtm)}`,ktmE],
+    nep?["Other costs luar Kathmandu",`${nep} hari × ${f(cfg.ocNepal)}`,nepE]:null,
+    ["Akomodasi",e(kontrak.akomodasiRingkas||"Haven Des · NPR 175.000"),sisa.akomodasiEUR],
+    sisa.lainEUR?["Lain-lain",e(kontrak.lainCatatan||""),sisa.lainEUR]:null].filter(Boolean);
+  const dib=p1.filter(p=>p.status==="dibayar"), nomor=dib.map(p=>p.nomor).join(" + ");
+  return `<div class="inv-detail"><p class="inv-table-hint">Geser tabel ke samping untuk melihat semua kolom.</p><div class="inv-table-scroll" tabindex="0" role="region" aria-label="Rincian invoice akhir"><table class="inv-items"><caption>Rincian invoice akhir · ${e(sd(A_add(kontrak.invoiceSampai,1)))} – ${e(sd(kontrak.akhir))}</caption><thead><tr><th scope="col">No</th><th scope="col">Item</th><th scope="col">Jumlah</th><th scope="col">Nilai</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="inv-row-${i<(nep?3:2)?"wajib":"reimburse"}"><td class="inv-no">${i+1}</td><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${f(r[2])}</td></tr>`).join("")}</tbody><tfoot><tr><th scope="row" colspan="3">Total periode ini</th><td>${f(sisa.totalEUR)}</td></tr><tr><th scope="row" colspan="3">Total kontrak 1</th><td>${f(pos.proyeksiTotal)}</td></tr><tr><th scope="row" colspan="3">Dikurangi yang sudah dibayar (${e(nomor)})</th><td>−${f(pos.dibayar)}</td></tr><tr><th scope="row" colspan="3">Invoice akhir</th><td>${f(pos.invoiceAkhir)}</td></tr></tfoot></table></div><p class="inv-source">${budgetNote(hk,p1)}${sisa.feePerkiraan?`${sisa.hariTanpaCatatan} hari belum dicatat di tab Harian, dihitung kerja kecuali Minggu.`:"Semua hari sudah dicatat di tab Harian: angka terkunci."}</p></div>`;
 }
 function renderBayar(){
   if(!kontrak||!cfg){ $("pbDiterima").textContent="–"; $("invList").innerHTML='<p class="note" style="margin:0">Data kontrak belum ada.</p>'; return; }
@@ -448,9 +463,10 @@ function renderBayar(){
   // kontrak 1
   $("k1Sub").textContent=`${kontrak.nomor||""} · s.d. ${sd(kontrak.akhir)} · plafon ${eur0(pl1)}`;
   const L=$("invList"); L.innerHTML="";
-  [...p1].sort((a,b)=>(a.urut||0)-(b.urut||0)).concat([{id:"_akhir",nomor:"Invoice akhir",jenis:"perkiraan",periode:`${sd(A_add(kontrak.invoiceSampai,1))} – ${sd(kontrak.akhir)}`,jumlahEUR:pos.invoiceAkhir,status:"proyeksi"}]).forEach(p=>invRow(p,L));
+  const kunci=sisa.hariTanpaCatatan===0;
+  [...p1].sort((a,b)=>(a.urut||0)-(b.urut||0)).concat([{id:"_akhir",nomor:"Invoice akhir",jenis:kunci?"penutupan":"perkiraan",periode:`${sd(A_add(kontrak.invoiceSampai,1))} – ${sd(kontrak.akhir)}`,jumlahEUR:pos.invoiceAkhir,status:kunci?"terkunci":"proyeksi",html:akhirHTML(sisa,pos,p1)}]).forEach(p=>invRow(p,L));
   const r=(l,v,s2,cls)=>`<div class="r${cls?" "+cls:""}"><span>${l}</span><b>${eur0(v)}</b>${s2?`<small>${s2}</small>`:""}</div>`;
-  $("k1Tot").innerHTML=r("Perkiraan total kontrak 1",pos.proyeksiTotal,`${Math.round(pos.proyeksiTotal/pl1*100)}% plafon`)
+  $("k1Tot").innerHTML=r(kunci?"Total kontrak 1 (terkunci)":"Perkiraan total kontrak 1",pos.proyeksiTotal,`${Math.round(pos.proyeksiTotal/pl1*100)}% plafon`)
     +r("Sudah diterima",dib1,"")+r("Belum terbayar",pos.invoiceAkhir,"klaim akhir, diajukan setelah kontrak selesai","hl");
   $("pyTab").innerHTML=r("Fee",sisa.feeEUR,`${sisa.feeTercatat} hari tercatat + ${sisa.feePerkiraan} hari perkiraan × €${cfg.feePerDay}`)
     +r("Other costs",sisa.ocEUR,`${sisa.ocHari} hari berjatah`)

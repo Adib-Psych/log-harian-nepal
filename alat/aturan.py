@@ -135,7 +135,10 @@ def proyeksi_sisa(hari, kontrak, cfg):
 
 
 def posisi_pembayaran(pembayaran, kontrak, sisa):
-    lst = sorted(pembayaran, key=lambda p: p.get("urut") or 0)
+    # Pembayaran milik kontrak lain (mis. advance ekstensi 202611221) tidak ikut posisi kontrak ini.
+    nomor = kontrak.get("nomor")
+    lst = sorted((p for p in pembayaran if not p.get("kontrak") or not nomor or p.get("kontrak") == nomor),
+                 key=lambda p: p.get("urut") or 0)
     dibayar = sum(p.get("jumlahEUR") or 0 for p in lst if p.get("status") == "dibayar")
     diajukan = sum(p.get("jumlahEUR") or 0 for p in lst if p.get("status") == "diajukan")
     ter = [p for p in lst if p.get("totalBiayaEUR")]

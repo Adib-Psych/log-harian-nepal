@@ -107,7 +107,9 @@ export function proyeksiSisa(st, kontrak, cfg) {
 }
 
 export function posisiPembayaran(pembayaran, kontrak, sisa) {
-  const list = [...pembayaran].sort((a, b) => (a.urut || 0) - (b.urut || 0));
+  // Pembayaran milik kontrak lain (mis. advance ekstensi 202611221) tidak ikut posisi kontrak ini.
+  const milikIni = p => !p.kontrak || !kontrak.nomor || p.kontrak === kontrak.nomor;
+  const list = [...pembayaran].filter(milikIni).sort((a, b) => (a.urut || 0) - (b.urut || 0));
   const dibayar = list.filter(p => p.status === "dibayar").reduce((s, p) => s + (p.jumlahEUR || 0), 0);
   const diajukan = list.filter(p => p.status === "diajukan").reduce((s, p) => s + (p.jumlahEUR || 0), 0);
   const terakhir = list.filter(p => p.totalBiayaEUR).slice(-1)[0];

@@ -119,7 +119,8 @@
    0
   ],
   "akomodasiProyeksiEUR": 100.5,
-  "lainProyeksiEUR": 24.87
+  "lainProyeksiEUR": 24.87,
+  "nomor": "202609028"
  },
  "pembayaran": [
   {
@@ -137,6 +138,12 @@
    "urut": 3,
    "status": "diajukan",
    "jumlahEUR": 100
+  },
+  {
+   "urut": 9,
+   "status": "diajukan",
+   "jumlahEUR": 19563.5,
+   "kontrak": "202611221"
   }
  ]
 }

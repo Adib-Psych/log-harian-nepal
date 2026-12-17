@@ -17,5 +17,6 @@ cek("tanpaKurs SGD", r.tanpaKurs, ["e4"]);
 cek("jatah", r.jatahEUR, 83 * 5 + 38); // ktm: 09-12 (tiba), 09-14, 09-30, 10-02, 10-05 · nepal: 09-20 · luar: 09-10
 cek("sisa tercatat (2 Okt libur)", out.sisa.feeTercatat, 0); cek("hari tanpa catatan", out.sisa.hariTanpaCatatan, 9);
 cek("fee perkiraan (Minggu libur, hari akhir dihitung)", out.sisa.feePerkiraan, 8);
+cek("pembayaran kontrak lain tidak ikut (diajukan hanya 100)", out.posisi.diajukan, 100);
 writeFileSync(new URL("./keluaran_js.json", import.meta.url), JSON.stringify(out, null, 1));
 console.log("OK js", JSON.stringify(out.ringkas));

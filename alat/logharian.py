@@ -166,7 +166,7 @@ def main():
         if a.koleksi == "entri":
             old = db.collection("entri").document(a.id).get()
             prev = old.to_dict() if old.exists else {}
-            body = dict({"lampiran": []}, **_bersih(prev), **body)
+            body = {"lampiran": [], **_bersih(prev), **body}  # perbaikan 12 Des: ubah entri lama tanpa TypeError
             body.setdefault("createdAt", prev.get("createdAt") or now)
             body["updatedAt"] = now
             for f in ("tanggal", "kategori", "jumlah", "mataUang", "perlakuan"):

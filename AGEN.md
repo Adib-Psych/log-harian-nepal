@@ -58,3 +58,9 @@ Agen boleh mencatat apa yang Adib sampaikan atau bukti yang jelas; koreksi/hapus
 ## Jangan diulang
 - Jangan menulis ke artifact v1 (claude.ai) lagi — itu arsip baca-saja sejak migrasi.
 - Jangan menulis dashboard lewat Safari/JavaScript tanpa login (penyebab HTTP 401 di v1).
+
+## Dua kontrak di tab Pembayaran (17 Des 2026)
+- `config/kontrak` = kontrak 1 (`nomor` 202609028). `config/kontrak2` = kontrak 2/ekstensi: `{nomor, mulai, akhir, plafonEUR, advanceEUR, diNepal:[[dari,sampai]], hariKerjaTambahan:[], bukanKerja:[], libur:[0], akomodasi:[{tanggal,eur}], catatan}`.
+- Pembayaran kontrak 2 diberi kolom `kontrak: "202611221"`; tanpa kolom itu dianggap kontrak 1. `posisiPembayaran` hanya menghitung pembayaran kontrak 1.
+- `proyeksiKontrak2` (js/aturan.js, padanan `proyeksi_kontrak2` di alat/aturan.py): hari yang sudah dicatat di tab Harian menggantikan rencana. `skenarioPelunasan`: A = sisa klaim kontrak 1 dibayar terpisah, B = ditutup dari advance kontrak 2. Ubah rencana (cuti, tanggal pulang, invoice Haven) di `config/kontrak2`, bukan di kode.
+- `logharian.py tulis config|pembayaran` menggabung isi lama (sejak 17 Des); tulis sebagian aman.
